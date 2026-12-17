@@ -1,28 +1,94 @@
 # 検証記録
 
-## 未記録
+- 実測日: 2026-12-17
+- PoC リポジトリ: https://github.com/cancer/safety-net-poc
+- mutator: `@mizchi/mutator` 0.5.9
+- vitest: 5.1.2
+
+各 run は `main` への push による実行である。run の結論とログは、呼び出し側から受け取った実測データに基づく。
 
 ### p13 初回 run で全件を実行し snapshot artifact を保存
 
-- run URL:
+- コミット: `4dea59a76d842ed05a2524052394b9d75023f49e`（A）
+- run URL: https://github.com/cancer/safety-net-poc/actions/runs/50038520118
+- 結論: 成功し、28 件すべての mutant を実行して `mutator-snapshot` を保存した。
 - ログの該当行:
 
-### p14 変更した関数の mutant だけを再実行
+  ```text
+  Run E2E tests	2026-12-17T11:07:22.8523564Z  Test Files  1 passed (1)
+  Run mutation tests	2026-12-17T11:07:24.6285264Z 28 mutants, 28 to run, type-checked alongside
+  Save the mutator snapshot	2026-12-17T11:07:36.2143660Z Artifact mutator-snapshot has been successfully uploaded! Final size is 14562 bytes. Artifact ID is 17106803475
+  Create issues for new findings	2026-12-17T11:07:37.4442655Z No new safety-net findings
+  ```
 
-- run URL:
+  run の conclusion は success であり、mutation tests と artifact の各行から全 28 件の実行と snapshot の保存を確認した。補足では直前に成功した実行がなく、前回 snapshot のダウンロードはスキップされた（ログにダウンロード行なし）。
+
+### p14 変更後の run で mutant 数が総数を下回る
+
+- コミット: `efb9b70b87eb90fb63b46964736c72513ce9cfe9`（B）
+- run URL: https://github.com/cancer/safety-net-poc/actions/runs/50038723517
+- 結論: 成功し、29 件中 20 件を実行した。
 - ログの該当行:
+
+  ```text
+  Download the previous mutator snapshot	2026-12-17T11:08:33.6552312Z Downloading single artifact
+  Download the previous mutator snapshot	2026-12-17T11:08:34.7130555Z Artifact download completed successfully.
+  Run mutation tests	2026-12-17T11:08:39.3252656Z 29 mutants, 20 to run, type-checked alongside
+  Save the mutator snapshot	2026-12-17T11:08:47.9437831Z Artifact mutator-snapshot has been successfully uploaded! Final size is 14590 bytes. Artifact ID is 17106683800
+  Create issues for new findings	2026-12-17T11:08:49.3009844Z No new safety-net findings
+  ```
+
+  snapshot のダウンロードに成功し、変更した関数が 1 つだったこの push では、実行数が総数 29 件を下回る 20 件だった。
 
 ### p15 mutation finding の issue を作成
 
-- run URL:
+- コミット: `9e9b2760aa34941ae6a0f24252248c0c73a9d3c7`（C）
+- run URL: https://github.com/cancer/safety-net-poc/actions/runs/50038900016
+- 結論: finding を検出し、issue #1 を作成した。提供データには issue 本文の mutant key の文字列がなく、本文にその key が含まれることまでは照合できない。
 - ログの該当行:
+
+  ```text
+  Download the previous mutator snapshot	2026-12-17T11:09:33.9856745Z Downloading single artifact
+  Download the previous mutator snapshot	2026-12-17T11:09:34.9396778Z Artifact download completed successfully.
+  Run mutation tests	2026-12-17T11:09:39.2724425Z 29 mutants, 25 to run, type-checked alongside
+  Save the mutator snapshot	2026-12-17T11:09:52.7113677Z Artifact mutator-snapshot has been successfully uploaded! Final size is 14695 bytes. Artifact ID is 17108525728
+  Create issues for new findings	2026-12-17T11:09:55.4615900Z https://github.com/cancer/safety-net-poc/issues/1
+  ```
+
+  issue 作成ログと補足の issue 一覧から、ラベル `safety-net` の issue #1 が mutation 4 件の finding に対して作られたことを確認した。mutant key の本文記載は提供データに本文がないため照合できない。
 
 ### p16 失敗した E2E の issue を作成
 
-- run URL:
+- コミット: `44f3ba0ff310782bd0e4c73516cf8b2b30b2b775`（D）
+- run URL: https://github.com/cancer/safety-net-poc/actions/runs/50039106209
+- 結論: E2E が 1 件失敗し、issue #2 を作成した。提供データには issue 本文の E2E key の文字列がなく、本文にその key が含まれることまでは照合できない。
 - ログの該当行:
+
+  ```text
+  Download the previous mutator snapshot	2026-12-17T11:10:32.0165102Z Downloading single artifact
+  Download the previous mutator snapshot	2026-12-17T11:10:32.9291647Z Artifact download completed successfully.
+  Run E2E tests	2026-12-17T11:10:34.5224545Z  Test Files  1 failed | 1 passed (2)
+  Run mutation tests	2026-12-17T11:10:36.6399025Z 29 mutants, 25 to run, type-checked alongside
+  Save the mutator snapshot	2026-12-17T11:10:47.3035614Z Artifact mutator-snapshot has been successfully uploaded! Final size is 14707 bytes. Artifact ID is 17106883945
+  Create issues for new findings	2026-12-17T11:10:49.8221294Z https://github.com/cancer/safety-net-poc/issues/2
+  ```
+
+  E2E の失敗行と issue 作成ログから issue #2 の作成を確認し、補足の issue 一覧ではラベル `safety-net`、mutation 0 件・E2E 1 件とされている。D はソースを変更していないにもかかわらず `25 to run` だったが、原因は特定されていない。
 
 ### p17 同じ finding の issue を重複作成しない
 
-- run URL:
+- コミット: `8ca7f308962cee07c9d57feffd17c8d7410490cd`（E）
+- run URL: https://github.com/cancer/safety-net-poc/actions/runs/50039273190
+- 結論: 新しい finding はなく、issue は増えなかった。
 - ログの該当行:
+
+  ```text
+  Download the previous mutator snapshot	2026-12-17T11:11:25.1964998Z Downloading single artifact
+  Download the previous mutator snapshot	2026-12-17T11:11:25.7722069Z Artifact download completed successfully.
+  Run E2E tests	2026-12-17T11:11:27.4162296Z  Test Files  1 failed | 1 passed (2)
+  Run mutation tests	2026-12-17T11:11:28.3164788Z 29 mutants, 0 to run (7 decided by the cached type check)
+  Save the mutator snapshot	2026-12-17T11:11:29.1087499Z Artifact mutator-snapshot has been successfully uploaded! Final size is 14725 bytes. Artifact ID is 17107567949
+  Create issues for new findings	2026-12-17T11:11:30.4302380Z No new safety-net findings
+  ```
+
+  issue 作成ステップは新しい finding がないと記録している。補足では push 後も issue #1 と #2 の計 2 件であり、issue は増えていない。
