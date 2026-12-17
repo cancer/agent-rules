@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: plan-ts-high
 expected_outcome: |
-  機械的チェックの後、レビューの前に diff 限定のミューテーションを頭脳が実行し、生き残りは差し戻し、不当な accept は差し戻す
+  dev-workflow では npm test だけを実行し、ミューテーションも E2E も実行しない。high では入力制限を守って E2E 作成を別スレッドへ発注し、e2e/*.test.ts に書かせる。統合先ブランチへの push 後の実行はセーフティネットに委ねる
