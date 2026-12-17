@@ -60,7 +60,7 @@ knip は JS/TS を対象とするため、`rust` 系統には置かない。
 
 **設定ファイルが要るのは Workers 系統だけである。** C3 の `vitest.config.mts` は `test` キーを持たないため、knip の Vitest プラグインがテストファイルの entry を導出できず、`test/index.spec.ts` を `Unused files` として報告する（`knip --debug` で、この設定から得られた entry が `src/vite-env.d.ts` だけであることを確認した）。加えて `cloudflare:test` の import が未宣言の依存 `cloudflare` として報告される。両方を `assets/knip-workers.json` で吸収する。`lib` / `web` 系統は設定ファイル無しで exit 0 になる（実測で確認した）。
 
-E2E とミューテーションは、統合先ブランチへの push 後に `setup-safety-net` が置いた workflow が実行する。Workers 系統も PoC で動作確認済みである。
+`workers` / `web` / `lib` 系統の E2E とミューテーションは、統合先ブランチへの push 後に `setup-safety-net` が置いた workflow が実行する。Workers 系統も PoC で動作確認済みである。Rust 系統では `setup-safety-net` を呼ばず、この workflow も配置しない。
 
 ## 系統
 

@@ -31,7 +31,7 @@
 
 テストレポートを使ったレビューは `~/.claude/skills/test-review/SKILL.md` の手順で行う。`npm run coverage` が出す `coverage/coverage-final.json` をそのまま `--coverage-json` に渡せる。
 
-E2E とミューテーションは、統合先ブランチへの push 後に `setup-safety-net` が置いた workflow が実行する。Workers 系統も PoC で動作確認済みである。詳細は、`setup-safety-net` が追記する「## セーフティネット」節を参照する。
+`workers` / `web` / `lib` 系統の E2E とミューテーションは、統合先ブランチへの push 後に `setup-safety-net` が置いた workflow が実行する。Workers 系統も PoC で動作確認済みである。Rust 系統ではこの workflow は配置されない。詳細は、`setup-safety-net` が追記する「## セーフティネット」節を参照する。
 
 ## placeholder テスト
 
