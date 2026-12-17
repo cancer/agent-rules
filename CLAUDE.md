@@ -7,8 +7,9 @@
 
 方針決定・設計判断・計画立案・実装・執筆・レビュー・回答が必要な場面では、判断を確定させる前に以下の手順で検証しなければならない
 
-- 関連する既存知見を mcp__knowledge__search_knowledge で検索する
-- ヒットしたら mcp__knowledge__read_knowledge で本文を読む
+- knowledge と llm-wiki は MCP portal（mcp-portal）経由で使う。portal_codemode_execute の中で `codemode.<ツール名>(...)` として呼ぶ
+- 関連する既存知見を `codemode.knowledge_search_knowledge` で検索する
+- ヒットしたら `codemode.knowledge_read_knowledge` で本文を読む
 - knowledge の内容を踏まえて、判断が妥当か検証する
 
 ## 禁止事項
@@ -48,6 +49,10 @@
     - 会話は直近数ターンのコンテキスト
 - 副作用の実行順序に依存するコードを書いてはいけない
 
+## 出力
+
+- 出力は `/humanizer-ja` を通すことを必須とする
+
 # 外部リポジトリ参照時のルール
 
 ## 禁止事項
@@ -70,5 +75,5 @@
 
 # llm-wiki
 
-- llm-wiki MCP が使えるときは、作業の開始時に wiki_read で SCHEMA.md と wiki/index.md を読み、関連ページを踏まえて作業する
+- mcp-portal が使えるときは、作業の開始時に `codemode.llm_wiki_wiki_read` で SCHEMA.md と wiki/index.md を読み、関連ページを踏まえて作業する
 - 作業中に得た事実・決定・経緯は、セッションの区切りで SCHEMA.md の規約に従って llm-wiki に記録する（確認不要）
