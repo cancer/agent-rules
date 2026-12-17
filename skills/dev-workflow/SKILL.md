@@ -334,9 +334,10 @@ effort は呼び出し側（主スレッド）が会話から判断して渡す�
 
 - lint / format check
 - 型検査
-- テスト実行は `npm test -- --reporter=json` を使う。`test:e2e` と `mutation` は実行しない。出力する JSON レポートを `test-review` の計測入力にする。`package.json` に `test:e2e` script がなければ、セーフティネット未導入として完了報告に記し、`setup-safety-net` の導入を勧める
+- JavaScript / TypeScript のテストは `npm test -- --reporter=json` で実行し、`test:e2e` と `mutation` は実行しない。Rust では `cargo test` を使う（CLAUDE.md などに固有の手順があれば従う）。ほかの言語では Phase 0 で確認したプロジェクトのユニットテスト手順を使う。生成できた JSON レポートは `test-review` の計測入力にする
+- `setup-safety-net` の導入状況は、対象が JS / TS で、`package.json`、`devDependencies.vitest`、`scripts.test`、`scripts.coverage` がある場合に確認する。この条件を満たすプロジェクトで `test:e2e` script が無ければ、完了報告にセーフティネット未導入と記し、導入を勧める
 
-**1つでも落ちていれば、3種のレビューを発注しない。** 落ちたツリーに対する検収と、そこで得たカバレッジ・不安定さの計測値は、いま守れている範囲を表さない（`test-review` 自身も `failing_test` を打ち切り条件にしている）。落ちた出力をそのまま差し戻す。
+**1つでも落ちていれば、選択したレビューを発注しない。** 落ちたツリーに対する検収と、そこで得たカバレッジ・不安定さの計測値は、いま守れている範囲を表さない（`test-review` 自身も `failing_test` を打ち切り条件にしている）。落ちた出力をそのまま差し戻す。
 
 **テストの計測値は頭脳の実行結果を正とする。** 実装者が出したレポートを `test-review` の入力にしない。検証される側が自分の計測値を作る構図になる。
 

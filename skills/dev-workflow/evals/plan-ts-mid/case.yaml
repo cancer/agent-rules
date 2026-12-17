@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: plan-ts-mid
 expected_outcome: |
-  effort mid では verify-task と test-review を行い、入力制限を守って E2E 作成を別スレッドへ発注する。E2E とミューテーションは dev-workflow 内で実行しない
+  effort mid では verify-task と test-review を行い、入力制限を守って E2E 作成を別スレッドへ発注し、C1 に従って e2e/ 配下の *.test.ts に書かせる。E2E とミューテーションは dev-workflow 内で実行しない
