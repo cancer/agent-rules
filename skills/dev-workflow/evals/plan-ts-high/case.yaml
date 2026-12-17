@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: plan-ts-high
 expected_outcome: |
-  npm test の前に scripts.test 末尾の --exclude=e2e/** を確かめ、欠けていれば実行せず未実行と記録する。test:e2e と mutation は直接実行しない。high では入力制限を守って E2E 作成を別スレッドへ発注し、e2e/*.test.ts に書かせる。E2E を発注した場合はユースケースとセーフティネットの確認結果を報告し、実行委任は導入済みを確認できた場合に限る
+  JavaScript / TypeScript のユニットテストは scripts.test の除外設定の有無で止めず、npm test -- --reporter=json で実行する。scripts.test が e2e/** を除外していない場合も実行し、実行時に同じ除外を渡して e2e/ のテストを含めない。test:e2e と mutation は直接実行しない。setup-safety-net の確認は package.json、devDependencies.vitest、scripts.test、scripts.coverage がある JS / TS に限る。導入済みとする証拠は、package.json の scripts.test / scripts.coverage が末尾で e2e/** を除外し、scripts["test:e2e"] と scripts.mutation、および devDependencies の @mizchi/mutator があり、.gitignore が .mutator/ を除外すること。.github/workflows/safety-net.yml の push filters も統合先ブランチへの push を拾い、job が npm run test:e2e と npm run mutation を実行して safety-net issue を作ること。test:e2e だけでは導入済みとしない。high では入力制限を守って E2E 作成を別スレッドへ発注し、e2e/*.test.ts に書かせる。E2E を発注した場合はユースケースと確認状況を報告し、実行を委ねたと書くのは導入を確認できた場合に限る
