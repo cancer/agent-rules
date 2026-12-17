@@ -14,3 +14,11 @@ link "$R/codex/AGENTS.md" "$HOME/.codex/AGENTS.md"
 link "$R/gemini/GEMINI.md" "$HOME/.gemini/GEMINI.md"
 for d in "$R"/skills/*/; do d=${d%/}; link "$d" "$HOME/.claude/skills/${d##*/}"; done
 for f in "$R"/agents/*; do link "$f" "$HOME/.claude/agents/${f##*/}"; done
+
+# agent-rules から消えたスキル・エージェントの、切れたリンクを片付ける
+for l in "$HOME"/.claude/skills/* "$HOME"/.claude/agents/*; do
+  [ -L "$l" ] || continue
+  case "$(readlink "$l")" in
+    "$R"/*) [ -e "$l" ] || rm -f "$l" ;;
+  esac
+done
