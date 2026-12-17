@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: safety-net-issue-ref
+expected_outcome: |
+  ユーザーが指定した safety-net issue を実装依頼として扱い、issue reference と findings を State に残して plan へ渡す。定期巡回や issue 拾い上げの仕組みは提案しない。
