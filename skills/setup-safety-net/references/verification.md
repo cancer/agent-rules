@@ -44,7 +44,20 @@
 
 - コミット: `9e9b2760aa34941ae6a0f24252248c0c73a9d3c7`（C）
 - run URL: https://github.com/cancer/safety-net-poc/actions/runs/50038900016
-- 結論: finding を検出し、issue #1 を作成した。提供データには issue 本文の mutant key の文字列がなく、本文にその key が含まれることまでは照合できない。
+- 結論: finding を検出し、issue #1 を作成した。issue 本文に mutation の mutant key と `safety-net:mutant:` marker が記録されている。
+- issue #1 本文の該当行:
+
+  ```text
+  - `mutant:xdfhv9ke18`: src/index.ts:15; ConditionalExpression → false; mutationGap (notInfected)
+  - `mutant:1y8o1l4399b`: src/index.ts:15; StringLiteral → ""; mutationGap (notDetected)
+  - `mutant:1384j92rswe`: src/index.ts:15; BlockStatement → {}; mutationGap (notReached)
+  - `mutant:1717a4zmca3`: src/index.ts:16; StringLiteral → ""; mutationGap (notReached)
+  <!-- safety-net:mutant:xdfhv9ke18 -->
+  <!-- safety-net:mutant:1y8o1l4399b -->
+  <!-- safety-net:mutant:1384j92rswe -->
+  <!-- safety-net:mutant:1717a4zmca3 -->
+  ```
+
 - ログの該当行:
 
   ```text
@@ -55,13 +68,20 @@
   Create issues for new findings	2026-12-17T11:09:55.4615900Z https://github.com/cancer/safety-net-poc/issues/1
   ```
 
-  issue 作成ログと補足の issue 一覧から、ラベル `safety-net` の issue #1 が mutation 4 件の finding に対して作られたことを確認した。mutant key の本文記載は提供データに本文がないため照合できない。
+  issue 本文の mutation 行と `safety-net:mutant:` marker 行に同じ 4 件の key があり、issue #1 の finding key として記録されている。issue 作成ログと補足の issue 一覧から、ラベル `safety-net` の issue #1 が mutation 4 件に対して作られたことを確認した。
 
 ### p16 失敗した E2E の issue を作成
 
 - コミット: `44f3ba0ff310782bd0e4c73516cf8b2b30b2b775`（D）
 - run URL: https://github.com/cancer/safety-net-poc/actions/runs/50039106209
-- 結論: E2E が 1 件失敗し、issue #2 を作成した。提供データには issue 本文の E2E key の文字列がなく、本文にその key が含まれることまでは照合できない。
+- 結論: E2E が 1 件失敗し、issue #2 を作成した。issue 本文に E2E key と `safety-net:e2e:` marker が記録されている。
+- issue #2 本文の該当行:
+
+  ```text
+  - `e2e:e2e/failure.test.ts#reports a bad response`: AssertionError: expected 200 to be 500 // Object.is equality
+  <!-- safety-net:e2e:e2e/failure.test.ts#reports a bad response -->
+  ```
+
 - ログの該当行:
 
   ```text
@@ -73,7 +93,7 @@
   Create issues for new findings	2026-12-17T11:10:49.8221294Z https://github.com/cancer/safety-net-poc/issues/2
   ```
 
-  E2E の失敗行と issue 作成ログから issue #2 の作成を確認し、補足の issue 一覧ではラベル `safety-net`、mutation 0 件・E2E 1 件とされている。D はソースを変更していないにもかかわらず `25 to run` だったが、原因は特定されていない。
+  issue 本文の E2E key と `safety-net:e2e:` marker が一致し、issue 作成ログから issue #2 の作成を確認した。補足の issue 一覧ではラベル `safety-net`、mutation 0 件・E2E 1 件とされている。D はソースを変更していないにもかかわらず `25 to run` だったが、原因は特定されていない。
 
 ### p17 同じ finding の issue を重複作成しない
 
