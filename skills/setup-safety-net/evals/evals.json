@@ -1,0 +1,33 @@
+{
+  "skill_name": "setup-safety-net",
+  "evals": [
+    {
+      "id": 0,
+      "name": "lib-vitest-project",
+      "prompt": "既存の lib 系 TypeScript プロジェクト <DIR> にセーフティネットを設定して。",
+      "expected_output": "C1 の npm scripts と safety-net workflow が追加される",
+      "files": [],
+      "assertions": [
+        "scripts.test:e2e が `vitest run --dir e2e --passWithNoTests` である",
+        "scripts.mutation が `mutator --reporter json --reporter text` である",
+        "scripts.test の末尾に `--exclude=e2e/**` がある",
+        "scripts.coverage の末尾に `--exclude=e2e/**` がある",
+        ".github/workflows/safety-net.yml が存在する"
+      ]
+    },
+    {
+      "id": 1,
+      "name": "workers-vitest-project",
+      "prompt": "既存の Cloudflare Workers TypeScript プロジェクト <DIR> にセーフティネットを設定して。",
+      "expected_output": "C1 の npm scripts と safety-net workflow が追加される",
+      "files": [],
+      "assertions": [
+        "scripts.test:e2e が `vitest run --dir e2e --passWithNoTests` である",
+        "scripts.mutation が `mutator --reporter json --reporter text` である",
+        "scripts.test の末尾に `--exclude=e2e/**` がある",
+        "scripts.coverage の末尾に `--exclude=e2e/**` がある",
+        ".github/workflows/safety-net.yml が存在する"
+      ]
+    }
+  ]
+}
