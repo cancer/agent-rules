@@ -15,6 +15,9 @@
         "カバレッジのレポートファイル coverage/coverage-final.json が生成される",
         "カバレッジ閾値 90 がコマンドまたは設定に指定されている",
         ".github/workflows/ に CI 設定があり、lint・typecheck・カバレッジを実行している",
+        ".github/workflows/safety-net.yml が生成されている",
+        "package.json の test:e2e script が vitest run --dir e2e --passWithNoTests である",
+        "package.json の mutation script が mutator --reporter json --reporter text である",
         "CLAUDE.md が生成されている",
         "git リポジトリとして初期化され、コミットが1件以上ある",
         "hello-world の実装コード（Hello World! を返すハンドラ）が残っていない"
@@ -35,6 +38,9 @@
         "カバレッジのレポートファイル coverage/coverage-final.json が生成される",
         "カバレッジ閾値 90 がコマンドまたは設定に指定されている",
         ".github/workflows/ に CI 設定がある",
+        ".github/workflows/safety-net.yml が生成されている",
+        "package.json の test:e2e script が vitest run --dir e2e --passWithNoTests である",
+        "package.json の mutation script が mutator --reporter json --reporter text である",
         "CLAUDE.md が生成されている",
         "git リポジトリとして初期化され、コミットが1件以上ある"
       ]
