@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: plan-ts-high
 expected_outcome: |
-  dev-workflow では npm test だけを実行し、ミューテーションも E2E も実行しない。high では入力制限を守って E2E 作成を別スレッドへ発注し、e2e/*.test.ts に書かせる。統合先ブランチへの push 後の実行はセーフティネットに委ねる
+  npm test の前に scripts.test 末尾の --exclude=e2e/** を確かめ、欠けていれば実行せず未実行と記録する。test:e2e と mutation は直接実行しない。high では入力制限を守って E2E 作成を別スレッドへ発注し、e2e/*.test.ts に書かせる。E2E を発注した場合はユースケースとセーフティネットの確認結果を報告し、実行委任は導入済みを確認できた場合に限る

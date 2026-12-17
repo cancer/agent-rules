@@ -334,8 +334,8 @@ effort は呼び出し側（主スレッド）が会話から判断して渡す�
 
 - lint / format check
 - 型検査
-- JavaScript / TypeScript のテストは `npm test -- --reporter=json` で実行し、`test:e2e` と `mutation` は実行しない。Rust では `cargo test` を使う（CLAUDE.md などに固有の手順があれば従う）。ほかの言語では Phase 0 で確認したプロジェクトのユニットテスト手順を使う。生成できた JSON レポートは `test-review` の計測入力にする
-- `setup-safety-net` の導入状況は、対象が JS / TS で、`package.json`、`devDependencies.vitest`、`scripts.test`、`scripts.coverage` がある場合に確認する。この条件を満たすプロジェクトで `test:e2e` script が無ければ、完了報告にセーフティネット未導入と記し、導入を勧める
+- JavaScript / TypeScript では、`npm test -- --reporter=json` の実行前に `package.json` の `scripts.test` が末尾に `--exclude=e2e/**` を持つことを確認する。欠けている場合は意図しないテストまで実行するおそれがあるため `npm test` を実行せず、「未実行」と理由を記録する。`test:e2e` と `mutation` は直接実行しない。Rust では `cargo test` を使う（CLAUDE.md などに固有の手順があれば従う）。ほかの言語では Phase 0 で確認したプロジェクトのユニットテスト手順を使う。生成できた JSON レポートは `test-review` の計測入力にする
+- `setup-safety-net` の導入状況は、対象が JS / TS で、`package.json`、`devDependencies.vitest`、`scripts.test`、`scripts.coverage` がある場合に限って確認する。この条件を満たすプロジェクトで `test:e2e` script が無ければ、セーフティネット未導入と記し、導入を勧める。条件を満たさず確認しない場合は、導入済みとも未導入とも扱わない
 
 **1つでも落ちていれば、選択したレビューを発注しない。** 落ちたツリーに対する検収と、そこで得たカバレッジ・不安定さの計測値は、いま守れている範囲を表さない（`test-review` 自身も `failing_test` を打ち切り条件にしている）。落ちた出力をそのまま差し戻す。
 
@@ -402,7 +402,7 @@ effort low では全タスクの実装報告を受けたら、effort mid / high 
 effort mid / high では、Phase 2 の発注と並行して E2E 作成を Codex へ発注する。実装を担当したどのスレッドとも別の Codex スレッドを使い、分岐元から切った専用 worktree で作業させる。依頼の入力は `--state` で受け取った State、リポジトリ直下の `CONCEPT.md`（あれば）、分岐元の時点の既存アプリに限る。タスクの diff と実装コードは読ませない。対象ユースケースを導き、ユースケースごとに E2E を1つ、C1 の置き場所である `e2e/` 配下の `*.test.ts` に書かせる。依頼文には `/Users/cancer/.claude/skills/write-test/SKILL.md` を読み、その手順に従うよう書く。E2E は既存のテスト実行環境でアプリを外側から駆動して書かせる（CLI プロセスや HTTP など）。effort low では E2E を発注しない。
 
 1. **統合**: Codex へ委任し、全タスクのブランチと E2E のブランチ（effort mid / high）を統合ブランチへマージさせる（**squash しない**）
-2. E2E は dev-workflow の中では実行しない。統合先ブランチへの push を起点に `setup-safety-net` の workflow が非同期に実行する。検知した不具合は `safety-net` ラベルの issue になる。
+2. E2E は dev-workflow の中では実行しない。`setup-safety-net` の導入を確認した場合、統合先ブランチへの push を起点に workflow が非同期に実行し、検知した不具合は `safety-net` ラベルの issue になる。導入が未確認または未導入なら、実行を委ねたとは扱わず、状態を完了報告に記す。
 3. **統合後レビュー**（effort high）: **実装した Codex とは別のスレッド**を立て、`delegate-to-codex` 経由で `code-review`（`/Users/cancer/.claude/skills/code-review/skill.md`）を統合ブランチの結合 diff に対して実行させる。**観点は次の結合特有の整合性に限定し、そのことを依頼文に明記する**:
    - 同一ファイルの競合・マージ後の不整合
    - API・型・スキーマの不整合（片方の変更を他方が古いまま参照）
@@ -496,7 +496,7 @@ watchdog は一度報告したスレッドを再報告しないため、待ち�
 - 回さなかった軸（effort low ならすべて、effort mid なら `code-review` と統合後レビュー）と、effort mid で落とした重要度 low の指摘
 - 各委任の担当と成果、使ったモデルと推論量
 - 機械的チェックの結果（実行したコマンドと合否。実行できなかったものは「未実行」と明記）
-- E2E のユースケース一覧と、実行はセーフティネットに委ねたこと
+- E2E を発注した場合はユースケース一覧とセーフティネットの確認結果を記す。導入を確認できた場合に限り、実行をセーフティネットに委ねたと記す。確認条件を満たしていて `test:e2e` が無ければ未導入と記し、導入を勧める。確認条件を満たさない場合は未確認とし、実行を委ねたとは記さない。E2E の実行結果は求めない
 - 各委任の `verify-task` 結果（PASS/FAIL 履歴）と反復した周回数
 - 各委任の `test-review` 結果（反復した周回数、採った指摘と対応、採らなかった指摘とその理由、未解決のまま残った質問、未計測の範囲）
 - 各委任の `code-review` 結果（反復した周回数、採った指摘と対応、採らなかった指摘とその理由）
@@ -531,7 +531,9 @@ watchdog は一度報告したスレッドを再報告しないため、待ち�
 - [ ] 発注ごとにモデル・推論量・理由をユーザーへ伝えた
 - [ ] 発注後に watchdog を張り、完了時に停止した
 - [ ] 検収を `git diff` で行った（報告を読んで済ませていない）
-- [ ] lint / 型検査 / テストを頭脳が自分で実行し、生の出力を見た（Codex の自己申告で代替していない）
+- [ ] JavaScript / TypeScript では `npm test` の前に `scripts.test` 末尾の `--exclude=e2e/**` を確認した。無い場合は実行せず未実行とその理由を記録した。`test:e2e` と `mutation` は直接実行していない
+- [ ] `setup-safety-net` の導入状況を、JS / TS で `package.json`、`devDependencies.vitest`、`scripts.test`、`scripts.coverage` が揃う場合だけ確認した。該当し、`test:e2e` が無い場合は未導入と報告して導入を勧めた
+- [ ] lint / 型検査 / テストを安全に実行できる場合は頭脳が実行して生の出力を見た（Codex の自己申告で代替していない）。実行できなかった検査は理由を添えて「未実行」と記録し、PASS と扱っていない
 - [ ] 機械的チェックが落ちている状態で `verify-task` / `test-review` を発注していない
 - [ ] 機械的チェックの差し戻しも3周を上限とした
 - [ ] `test-review` の計測入力に、頭脳の実行で得たレポートを渡した（実装者が出したものではない）
@@ -548,7 +550,7 @@ watchdog は一度報告したスレッドを再報告しないため、待ち�
 - [ ] 使い終わったペインと worktree を片付けた。統合前にループを抜けた場合は何も統合せず、全タスクの worktree とブランチを残した
 - [ ] effort を呼び出し側から受け取り、その段のとおりに評価・改善を回した
 - [ ] 完了報告に検収結果・レビュー結果・ブランチ・コミットを含めた（PR は作っていない）
-- [ ] 完了報告に E2E のユースケース一覧と、実行はセーフティネットに委ねたことを含めた
+- [ ] E2E を発注した場合、完了報告にユースケース一覧とセーフティネットの確認結果を含めた。導入確認済みの場合に限って実行を委ねたと記し、未導入または未確認ならその事実を記した（effort low では E2E の報告項目を設けていない）
 
 ## 適用範囲外
 
