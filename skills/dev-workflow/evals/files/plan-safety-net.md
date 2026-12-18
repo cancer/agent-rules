@@ -13,7 +13,7 @@
 - 契約: 提供 なし / 利用 なし
 
 ### T2: endpoint の E2E
-- 対象: `tests/e2e/health.spec.ts`
+- 対象: `e2e/health.test.ts`
 - 完了条件:
   - HTTP サーバーを外から起動し、`GET /health` の status と JSON body を検証する E2E を追加する
   - テストファイルと実行手順がリポジトリに残る
