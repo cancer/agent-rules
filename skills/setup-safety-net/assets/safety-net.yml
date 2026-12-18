@@ -103,13 +103,18 @@ jobs:
 
           gh label create safety-net --force --color 7C3AED --description "E2E or mutation testing found a quality gap"
 
-          open_issues="$(gh issue list --label safety-net --state open --json body --limit 1000)" || {
+          open_issues="$(gh api --paginate --slurp \
+            "repos/$GITHUB_REPOSITORY/issues?state=open&labels=safety-net&per_page=100")" || {
             echo "::error::Could not list open safety-net issues; skipping issue creation"
             exit 1
           }
           open_keys_output="$(jq -r '
-            if type != "array" then error("expected an array of issues") else
-              [.[] | (.body // "") | scan("<!-- safety-net:([^>]+) -->") | .[0]] | unique | .[]
+            if type != "array" then error("expected an array of issue pages")
+            elif any(.[]; type != "array") then error("expected each issue page to be an array")
+            elif any(.[][]; type != "object") then error("expected each issue to be an object")
+            else
+              [.[][] | select(.pull_request? == null) | (.body // "")
+                | scan("<!-- safety-net:([^>]+) -->") | .[0]] | unique | .[]
             end
           ' <<< "$open_issues")" || {
             echo "::error::Could not parse open safety-net issue keys; skipping issue creation"
@@ -141,89 +146,113 @@ jobs:
           mutation_report_missing=0
 
           if [[ -f .mutator/report/mutation.json ]]; then
-            while IFS= read -r finding; do
-              raw_key="$(jq -r '.key // empty' <<< "$finding")"
-              [[ -n "$raw_key" ]] || continue
-
-              if [[ "$raw_key" == mutant:* ]]; then
-                mutant_key="${raw_key#mutant:}"
-                issue_key="$raw_key"
+            mutation_findings_output="$(jq -c '
+              if type != "object" then error("expected a mutation report object")
+              elif (.findings | type) != "array" then error("expected findings to be an array")
               else
-                mutant_key="$raw_key"
-                issue_key="mutant:$raw_key"
-              fi
+                .findings[]
+                | select(.kind == "criticalGap" or .kind == "mutationGap" or .kind == "detectionRegression")
+              end
+            ' .mutator/report/mutation.json)" || {
+              echo "::error::Could not parse .mutator/report/mutation.json; skipping issue creation"
+              exit 1
+            }
 
-              if is_open_key "$issue_key"; then
-                continue
-              fi
-              open_keys+=("$issue_key")
+            if [[ -n "$mutation_findings_output" ]]; then
+              while IFS= read -r finding; do
+                raw_key="$(jq -r '.key // empty' <<< "$finding")"
+                [[ -n "$raw_key" ]] || continue
 
-              details="$(jq -c --arg id "$mutant_key" --arg raw_key "$raw_key" '
-                . as $report
-                | ([ $report.files | to_entries[]? | .key as $file | .value.mutants[]?
-                     | select(.id == $id)
-                     | {file: $file, line: (.location.start.line // "?"), mutatorName, replacement}
-                   ][0] // {}) as $mutant
-                | ([ $report.findings[]? | select(.key == $id or .key == $raw_key) ][0] // {}) as $finding
-                | {
-                    file: ($finding.location.file // $finding.file // $mutant.file // "unknown"),
-                    line: ($finding.location.start.line // $finding.line // $mutant.line // "?"),
-                    mutatorName: ($finding.mutatorName // $mutant.mutatorName // "unknown"),
-                    replacement: ($finding.replacement // $mutant.replacement // "unknown"),
-                    kind: ($finding.kind // "unknown"),
-                    gap: ($finding.gap // $finding.reason // "unknown")
-                  }
-              ' .mutator/report/mutation.json)"
+                if [[ "$raw_key" == mutant:* ]]; then
+                  mutant_key="${raw_key#mutant:}"
+                  issue_key="$raw_key"
+                else
+                  mutant_key="$raw_key"
+                  issue_key="mutant:$raw_key"
+                fi
 
-              file="$(jq -r '.file' <<< "$details")"
-              line="$(jq -r '.line' <<< "$details")"
-              mutator_name="$(jq -r '.mutatorName' <<< "$details")"
-              replacement="$(jq -r '.replacement' <<< "$details")"
-              kind="$(jq -r '.kind' <<< "$details")"
-              gap="$(jq -r '.gap' <<< "$details")"
+                if is_open_key "$issue_key"; then
+                  continue
+                fi
+                open_keys+=("$issue_key")
 
-              mutation_items+=("- \`$issue_key\`: $file:$line; $mutator_name → $replacement; $kind ($gap)")
-              mutation_commands+=("- \`npx mutator --only $mutant_key\`")
-              issue_markers+=("<!-- safety-net:$issue_key -->")
-            done < <(
-              jq -c '.findings[]? | select(.kind == "criticalGap" or .kind == "mutationGap" or .kind == "detectionRegression")' \
-                .mutator/report/mutation.json
-            )
+                details="$(jq -c --arg id "$mutant_key" --arg raw_key "$raw_key" '
+                  . as $report
+                  | ([ $report.files | to_entries[]? | .key as $file | .value.mutants[]?
+                       | select(.id == $id)
+                       | {file: $file, line: (.location.start.line // "?"), mutatorName, replacement}
+                     ][0] // {}) as $mutant
+                  | ([ $report.findings[]? | select(.key == $id or .key == $raw_key) ][0] // {}) as $finding
+                  | {
+                      file: ($finding.location.file // $finding.file // $mutant.file // "unknown"),
+                      line: ($finding.location.start.line // $finding.line // $mutant.line // "?"),
+                      mutatorName: ($finding.mutatorName // $mutant.mutatorName // "unknown"),
+                      replacement: ($finding.replacement // $mutant.replacement // "unknown"),
+                      kind: ($finding.kind // "unknown"),
+                      gap: ($finding.gap // $finding.reason // "unknown")
+                    }
+                ' .mutator/report/mutation.json)"
+
+                file="$(jq -r '.file' <<< "$details")"
+                line="$(jq -r '.line' <<< "$details")"
+                mutator_name="$(jq -r '.mutatorName' <<< "$details")"
+                replacement="$(jq -r '.replacement' <<< "$details")"
+                kind="$(jq -r '.kind' <<< "$details")"
+                gap="$(jq -r '.gap' <<< "$details")"
+
+                mutation_items+=("- \`$issue_key\`: $file:$line; $mutator_name → $replacement; $kind ($gap)")
+                mutation_commands+=("- \`npx mutator --only $mutant_key\`")
+                issue_markers+=("<!-- safety-net:$issue_key -->")
+              done <<< "$mutation_findings_output"
+            fi
           else
             echo "::error::.mutator/report/mutation.json was not created"
             mutation_report_missing=1
           fi
 
           if [[ -f e2e-report.json ]]; then
-            while IFS= read -r failed_test; do
-              file="$(jq -r '.file' <<< "$failed_test")"
-              full_name="$(jq -r '.fullName' <<< "$failed_test")"
-              message="$(jq -r '.message' <<< "$failed_test")"
-              issue_key="e2e:$file#$full_name"
+            e2e_failed_tests_output="$(jq -c --arg workspace "$GITHUB_WORKSPACE" '
+              if type != "object" then error("expected an E2E report object")
+              elif (.testResults | type) != "array" then error("expected testResults to be an array")
+              else
+                .testResults[] as $suite
+                | if ($suite.assertionResults | type) != "array" then
+                    error("expected assertionResults to be an array for each test result")
+                  else
+                    $suite.assertionResults[]
+                    | select(.status == "failed")
+                    | {
+                        file: (($suite.name // $suite.file // "unknown") as $name
+                          | if ($name | startswith($workspace + "/")) then $name | ltrimstr($workspace + "/")
+                            elif ($name | startswith("./")) then $name[2:]
+                            else $name
+                            end),
+                        fullName: (.fullName // ([.ancestorTitles[]?, .title] | map(select(. != null)) | join(" "))),
+                        message: ((.failureMessages[0] // .failureMessage // "E2E test failed") | .[0:500])
+                      }
+                  end
+              end
+            ' e2e-report.json)" || {
+              echo "::error::Could not parse e2e-report.json; skipping issue creation"
+              exit 1
+            }
 
-              if is_open_key "$issue_key"; then
-                continue
-              fi
-              open_keys+=("$issue_key")
+            if [[ -n "$e2e_failed_tests_output" ]]; then
+              while IFS= read -r failed_test; do
+                file="$(jq -r '.file' <<< "$failed_test")"
+                full_name="$(jq -r '.fullName' <<< "$failed_test")"
+                message="$(jq -r '.message' <<< "$failed_test")"
+                issue_key="e2e:$file#$full_name"
 
-              e2e_items+=("- \`$issue_key\`: $message")
-              issue_markers+=("<!-- safety-net:$issue_key -->")
-            done < <(
-              jq -c --arg workspace "$GITHUB_WORKSPACE" '
-                .testResults[]? as $suite
-                | $suite.assertionResults[]?
-                | select(.status == "failed")
-                | {
-                    file: (($suite.name // $suite.file // "unknown") as $name
-                      | if ($name | startswith($workspace + "/")) then $name | ltrimstr($workspace + "/")
-                        elif ($name | startswith("./")) then $name[2:]
-                        else $name
-                        end),
-                    fullName: (.fullName // ([.ancestorTitles[]?, .title] | map(select(. != null)) | join(" "))),
-                    message: ((.failureMessages[0] // .failureMessage // "E2E test failed") | .[0:500])
-                  }
-              ' e2e-report.json
-            )
+                if is_open_key "$issue_key"; then
+                  continue
+                fi
+                open_keys+=("$issue_key")
+
+                e2e_items+=("- \`$issue_key\`: $message")
+                issue_markers+=("<!-- safety-net:$issue_key -->")
+              done <<< "$e2e_failed_tests_output"
+            fi
           else
             issue_key="e2e:run-failed"
             if ! is_open_key "$issue_key"; then

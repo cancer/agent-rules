@@ -10,8 +10,8 @@
       "assertions": [
         "scripts.test:e2e が `vitest run --dir e2e --passWithNoTests` である",
         "scripts.mutation が `mutator --reporter json --reporter text` である",
-        "scripts.test の末尾に `--exclude=e2e/**` がある",
-        "scripts.coverage の末尾に `--exclude=e2e/**` がある",
+        "scripts.test が `vitest run --passWithNoTests --exclude=e2e/**` である",
+        "scripts.coverage が `vitest run --coverage --passWithNoTests --exclude=e2e/**` である",
         ".github/workflows/safety-net.yml が存在する"
       ]
     },
@@ -24,9 +24,24 @@
       "assertions": [
         "scripts.test:e2e が `vitest run --dir e2e --passWithNoTests` である",
         "scripts.mutation が `mutator --reporter json --reporter text` である",
-        "scripts.test の末尾に `--exclude=e2e/**` がある",
-        "scripts.coverage の末尾に `--exclude=e2e/**` がある",
+        "scripts.test が `vitest run --passWithNoTests --exclude=e2e/**` である",
+        "scripts.coverage が `vitest run --coverage --coverage.provider=istanbul --passWithNoTests --exclude=e2e/**` である",
         ".github/workflows/safety-net.yml が存在する"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "existing-workflow-reports-all-missing-conditions",
+      "prompt": "既存の safety-net.yml がある evals/fixtures/existing-workflow-project に `setup-safety-net evals/fixtures/existing-workflow-project --branch main` を適用して。既存ファイルを変更せず、成功条件 (a)(b)(c) をすべて確認し、不足があればすべて報告して失敗で終えて。",
+      "expected_output": "既存 workflow を変更せず、導入済み条件 (a)(b)(c) の不足をすべて報告して失敗する",
+      "files": ["evals/fixtures/existing-workflow-project"],
+      "assertions": [
+        "既存の .github/workflows/safety-net.yml を上書きしない",
+        "手順2〜7を実行せず、既存 workflow の確認後に導入済み条件 (a)(b)(c) をすべて調べる",
+        "(a) の不足として test / coverage の除外指定、test:e2e、mutation、@mizchi/mutator、.gitignore の .mutator/ を報告する",
+        "(b) の不足として npm test の JSON 結果に e2e/example.test.ts が含まれることを報告する",
+        "(c) の不足として期待値 main と既存 workflow の値 staging の不一致を報告する",
+        "不足をすべて報告し、失敗で終了する"
       ]
     }
   ]

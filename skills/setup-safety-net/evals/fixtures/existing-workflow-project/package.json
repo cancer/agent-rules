@@ -1,0 +1,12 @@
+{
+  "name": "existing-workflow-project",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node report-tests.mjs",
+    "coverage": "node report-tests.mjs --coverage"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
+  }
+}

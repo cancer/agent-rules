@@ -113,9 +113,9 @@
 
   issue 作成ステップは新しい finding がないと記録している。補足では push 後も issue #1 と #2 の計 2 件であり、issue は増えていない。
 
-### p18 新テンプレートで既存 issue key の重複を防止
+### F. 修正後テンプレートで既存 issue key の重複を防止
 
-p13〜p17 は、修正前のテンプレートで取得した実測記録である。
+完了条件 p18 に対応する p13〜p17 の各節には、各 run の URL とログの該当行を記録している。p13〜p17 は修正前テンプレートで取得した実測記録である。
 
 - コミット: `cae137cd3118861bf59ab2b75cc4eff59a549df7`（F）
 - run URL: https://github.com/cancer/safety-net-poc/actions/runs/50228173661
