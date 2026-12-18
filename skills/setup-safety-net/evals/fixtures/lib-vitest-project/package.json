@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run --exclude=e2e/** --passWithNoTests",
     "coverage": "vitest run --coverage --passWithNoTests"
   },
   "devDependencies": {

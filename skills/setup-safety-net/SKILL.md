@@ -45,7 +45,7 @@ scripts.test:e2e = vitest run --dir e2e --passWithNoTests
 scripts.mutation = mutator --reporter json --reporter text
 ```
 
-既存の `scripts.test` と `scripts.coverage` に `--exclude=e2e/**` が無い場合だけ、コマンドの末尾に追加する。既に含まれていれば変更しない。
+既存の `scripts.test` と `scripts.coverage` は、他の引数を保ったまま `--exclude=e2e/**` が末尾に1つだけ残る形にする。フラグが途中にある、または重複している場合は既存分を取り除いて末尾に1つ追加する。無い場合も末尾に1つ追加する。
 
 ### 4. mutator の出力を除外する
 

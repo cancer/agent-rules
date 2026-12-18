@@ -4,7 +4,10 @@
       "assertionResults": [
         {
           "status": "failed",
-          "fullName": "request > query routing"
+          "fullName": "request > query routing",
+          "failureMessages": [
+            "Expected a response"
+          ]
         }
       ]
     }
