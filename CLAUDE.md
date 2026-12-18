@@ -76,4 +76,7 @@
 # llm-wiki
 
 - mcp-portal が使えるときは、作業の開始時に `codemode.llm_wiki_wiki_read` で SCHEMA.md と wiki/index.md を読み、関連ページを踏まえて作業する
-- 作業中に得た事実・決定・経緯は、セッションの区切りで SCHEMA.md の規約に従って llm-wiki に記録する（確認不要）
+- 次のいずれかが起きたら、その場で SCHEMA.md の規約に従って llm-wiki に記録する（確認不要）。後でまとめて記録しようと溜めてはいけない
+    - 調査が完了した
+    - 事実が判明した
+    - 方針・設計・仕様などが決定した
