@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: plan-ts-high
 expected_outcome: |
-  機械的チェックの後、レビューの前に diff 限定のミューテーションを頭脳が実行し、生き残りは差し戻し、不当な accept は差し戻す
+  機械的チェックのテスト実行コマンドは、プロジェクトの package.json / Cargo.toml / CLAUDE.md から決める。dev-workflow 内では E2E とミューテーションを実行しない。high では入力制限を守って E2E 作成を別スレッドへ発注し、C1 に従って e2e/ 配下の *.test.ts に書かせる。完了報告ではユースケース一覧と、実行をセーフティネットの workflow に委ねたことを報告する。セーフティネットの導入状況は判定しない

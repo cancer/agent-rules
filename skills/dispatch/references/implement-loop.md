@@ -52,12 +52,12 @@ effort は品質をどの軸で評価・改善するかを表す。選んだ軸�
 | effort | 回す軸 | 拾う指摘 | テスト |
 |---|---|---|---|
 | low | なし。実装して実測の生の出力を返す | ― | 書かない |
-| mid | verify-task、test-review、E2E | 重要度 high / mid | テストファースト |
-| high | verify-task、ミューテーション、test-review、code-review、統合後レビュー、E2E | low まで | テストファースト |
+| mid | verify-task、test-review（E2E を書かせる） | 重要度 high / mid | テストファースト |
+| high | verify-task、test-review、code-review、統合後レビュー（E2E を書かせる） | low まで | テストファースト |
 
 - verify-task は「できているか、いないか」の二値なので、拾う範囲の対象外。FAIL・判定不能は常に拾う
 - low は PoC 用である。PoC の完了は仮定が決着したことで、成立・不成立のどちらも完了なので、verify-task も回さない
-- ミューテーションは high だけで、タスクの diff に限って頭脳が実行し、生き残りがあれば差し戻す。機械的チェックの後、レビューの前に置く。重要度で指摘を選ばないゲートなので、low を落とす mid には置かない（2026-11-16）
+- E2E の実行とミューテーションはループの外で、統合先ブランチへの push を起点に `setup-safety-net` の workflow が非同期に回す。検知はラベル `safety-net` の issue になり、dispatch の `--ref` で受ける
 
 ## ループを抜けるとき
 
