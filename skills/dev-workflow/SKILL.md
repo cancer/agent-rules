@@ -330,12 +330,13 @@ effort は呼び出し側（主スレッド）が会話から判断して渡す�
 
 **判定が機械的に決まるものを委任しない。** 委任すると結果が Codex の自己申告として返り、生の出力ではなくなる（Phase 3 冒頭で戒めている形そのものである）。同じ入力に同じ結果を返す検査は、頭脳が自分で走らせて生の出力を見る。これは絶対規律の例外ではなく、Bash の許された用途（検収＝検査コマンドの実行）そのものである。
 
-対象は次の3つで、worktree（`--cwd` 相当のパス）で実行する。lint / format check と型検査のコマンドはプロジェクトの `package.json` / `Cargo.toml` / CLAUDE.md から決める（Phase 0 で読み取った規約に含まれる）。
+対象は次の3つで、worktree（`--cwd` 相当のパス）で実行する。コマンドはプロジェクトの `package.json` / `Cargo.toml` / CLAUDE.md から決める（Phase 0 で読み取った規約に含まれる）。
 
 - lint / format check
 - 型検査
-- JavaScript / TypeScript ではユニットテストを必ず実行する。`scripts.test` の末尾に `--exclude=e2e/**` があれば `npm test -- --reporter=json` を使い、無ければ `npm test -- --reporter=json --exclude='e2e/**'` を使う。除外設定が無いことを理由に実行を見送らない。どちらの実行でも `e2e/` 配下のテストは含めない。`test:e2e` と `mutation` は直接実行しない。Rust では `cargo test` を使う（CLAUDE.md などに固有の手順があれば従う）。ほかの言語では Phase 0 で確認したプロジェクトのユニットテスト手順を使う。生成できた JSON レポートは `test-review` の計測入力にする
-- `setup-safety-net` の導入状況は、対象が JS / TS で、`package.json`、`devDependencies.vitest`、`scripts.test`、`scripts.coverage` がある場合に限って確認する。導入済みとするには、C1 の package 設定（`scripts.test` と `scripts.coverage` の末尾の `--exclude=e2e/**`、`test:e2e` と `mutation` script、対応する devDependency）に加え、`.github/workflows/safety-net.yml` が存在し、E2E と mutation を実行して `safety-net` issue を扱う job があることを確かめる。さらに workflow の `push` フィルター（branch / path）が統合先ブランチへの push を拾うことを確認する。workflow が無い、job が必要な処理をしない、または push フィルターが統合先を除外している場合は未導入と記し、導入または修正を勧める。確認条件を満たさない場合は未確認と記し、導入済みとも未導入とも扱わない
+- テスト実行。**このとき JSON レポートを出力させる**（`--reporter=json`、nextest の libtest JSON など）。`test-review` の計測入力になる
+
+E2E とミューテーションのコマンドは実行しない。統合先ブランチへの push 後にセーフティネットの workflow に委ねる。
 
 **1つでも落ちていれば、選択したレビューを発注しない。** 落ちたツリーに対する検収と、そこで得たカバレッジ・不安定さの計測値は、いま守れている範囲を表さない（`test-review` 自身も `failing_test` を打ち切り条件にしている）。落ちた出力をそのまま差し戻す。
 
@@ -402,7 +403,7 @@ effort low では全タスクの実装報告を受けたら、effort mid / high 
 effort mid / high では、Phase 2 の発注と並行して E2E 作成を Codex へ発注する。実装を担当したどのスレッドとも別の Codex スレッドを使い、分岐元から切った専用 worktree で作業させる。依頼の入力は `--state` で受け取った State、リポジトリ直下の `CONCEPT.md`（あれば）、分岐元の時点の既存アプリに限る。タスクの diff と実装コードは読ませない。対象ユースケースを導き、ユースケースごとに E2E を1つ、C1 の置き場所である `e2e/` 配下の `*.test.ts` に書かせる。依頼文には `/Users/cancer/.claude/skills/write-test/SKILL.md` を読み、その手順に従うよう書く。E2E は既存のテスト実行環境でアプリを外側から駆動して書かせる（CLI プロセスや HTTP など）。effort low では E2E を発注しない。
 
 1. **統合**: Codex へ委任し、全タスクのブランチと E2E のブランチ（effort mid / high）を統合ブランチへマージさせる（**squash しない**）
-2. E2E は dev-workflow の中では実行しない。上記の証拠で `setup-safety-net` の導入を確認した場合に限り、統合先ブランチへの push を起点に workflow が非同期に E2E と mutation を実行し、検知した不具合を `safety-net` ラベルの issue にする。導入が未確認または未導入なら、実行を委ねたとは扱わず、その状態と不足している証拠を完了報告に記す。
+2. E2E とミューテーションは dev-workflow の中では実行しない。統合先ブランチへの push 後にセーフティネットの workflow が実行する。
 3. **統合後レビュー**（effort high）: **実装した Codex とは別のスレッド**を立て、`delegate-to-codex` 経由で `code-review`（`/Users/cancer/.claude/skills/code-review/skill.md`）を統合ブランチの結合 diff に対して実行させる。**観点は次の結合特有の整合性に限定し、そのことを依頼文に明記する**:
    - 同一ファイルの競合・マージ後の不整合
    - API・型・スキーマの不整合（片方の変更を他方が古いまま参照）
@@ -496,7 +497,7 @@ watchdog は一度報告したスレッドを再報告しないため、待ち�
 - 回さなかった軸（effort low ならすべて、effort mid なら `code-review` と統合後レビュー）と、effort mid で落とした重要度 low の指摘
 - 各委任の担当と成果、使ったモデルと推論量
 - 機械的チェックの結果（実行したコマンドと合否。実行できなかったものは「未実行」と明記）
-- E2E を発注した場合（effort low はこの報告項目を設けない）は、ユースケース一覧とセーフティネットの確認結果を記す。C1 の package 設定と `.github/workflows/safety-net.yml` の必要な job、および統合先ブランチへの push を拾う trigger を確認できた場合に限り、実行をセーフティネットに委ねたと記す。必要な設定や workflow が無い、または push trigger が統合先を拾わない場合は未導入とし、不足内容と導入・修正の勧めを書く。確認条件を満たさない場合は未確認とし、実行を委ねたとは記さない。E2E の実行結果は求めない
+- E2E を発注した場合は、ユースケース一覧と、E2E とミューテーションの実行を統合先ブランチへの push 後にセーフティネットの workflow に委ねたことを報告する（effort low では発注しないため、この項目は該当しない）。実行結果は求めない
 - 各委任の `verify-task` 結果（PASS/FAIL 履歴）と反復した周回数
 - 各委任の `test-review` 結果（反復した周回数、採った指摘と対応、採らなかった指摘とその理由、未解決のまま残った質問、未計測の範囲）
 - 各委任の `code-review` 結果（反復した周回数、採った指摘と対応、採らなかった指摘とその理由）
@@ -531,9 +532,7 @@ watchdog は一度報告したスレッドを再報告しないため、待ち�
 - [ ] 発注ごとにモデル・推論量・理由をユーザーへ伝えた
 - [ ] 発注後に watchdog を張り、完了時に停止した
 - [ ] 検収を `git diff` で行った（報告を読んで済ませていない）
-- [ ] JavaScript / TypeScript では、`scripts.test` に `--exclude=e2e/**` があれば `npm test -- --reporter=json`、無ければ `npm test -- --reporter=json --exclude='e2e/**'` を実行した。どちらも実行を見送らず、`e2e/` を除外した。`test:e2e` と `mutation` は直接実行していない
-- [ ] `setup-safety-net` の導入状況を、JS / TS で `package.json`、`devDependencies.vitest`、`scripts.test`、`scripts.coverage` が揃う場合だけ確認した。導入済みの判定では C1 の package 設定、`.github/workflows/safety-net.yml`、E2E と mutation を実行して issue を扱う job、統合先ブランチへの push を拾う trigger を確認した。workflow または trigger が不足・不一致なら未導入、前提条件を満たさなければ未確認と報告した
-- [ ] lint / 型検査 / テストを安全に実行できる場合は頭脳が実行して生の出力を見た（Codex の自己申告で代替していない）。実行できなかった検査は理由を添えて「未実行」と記録し、PASS と扱っていない
+- [ ] lint / 型検査 / テストを安全に実行できる場合は頭脳が実行して生の出力を見た（Codex の自己申告で代替していない）。テスト実行のコマンドはプロジェクトの `package.json` / `Cargo.toml` / CLAUDE.md から決めた。実行できなかった検査は理由を添えて「未実行」と記録し、PASS と扱っていない
 - [ ] 機械的チェックが落ちている状態で `verify-task` / `test-review` を発注していない
 - [ ] 機械的チェックの差し戻しも3周を上限とした
 - [ ] `test-review` の計測入力に、頭脳の実行で得たレポートを渡した（実装者が出したものではない）
@@ -550,7 +549,7 @@ watchdog は一度報告したスレッドを再報告しないため、待ち�
 - [ ] 使い終わったペインと worktree を片付けた。統合前にループを抜けた場合は何も統合せず、全タスクの worktree とブランチを残した
 - [ ] effort を呼び出し側から受け取り、その段のとおりに評価・改善を回した
 - [ ] 完了報告に検収結果・レビュー結果・ブランチ・コミットを含めた（PR は作っていない）
-- [ ] E2E を発注した場合、完了報告にユースケース一覧とセーフティネットの確認結果を含めた。C1 の package 設定と workflow job / push trigger を確認できた場合に限って実行を委ねたと記し、必要な設定や trigger が不足・不一致なら未導入、前提条件を満たさなければ未確認と記した（effort low では E2E の報告項目を設けていない）
+- [ ] E2E を発注した場合、完了報告にユースケース一覧と、実行を統合先ブランチへの push 後にセーフティネットの workflow に委ねたことを含めた（effort low では E2E を発注しない）
 
 ## 適用範囲外
 
