@@ -133,6 +133,24 @@
 
   F の実行後も safety-net issue は #1 と #2 のままで、新しい issue は増えなかった。既存記録にある #1 の mutant keys と #2 の E2E key に対してログが `No new safety-net findings` と記録しているため、新テンプレートで既存 key の重複を防いだと判定した。
 
+### I. 最新テンプレートで必須キー欠落を失敗扱いにし、既存 issue key の重複を防止
+
+- コミット: `c9dbe189725066b29a103766443190dbcaac38c0`（I）
+- run URL: https://github.com/cancer/safety-net-poc/actions/runs/50247309270
+- 結論: run は success で、mutation tests は 29 mutants 中 0 件を実行した。issue 作成ステップは新しい safety-net finding がないと記録した。
+- ログの該当行:
+
+  ```text
+  Download the previous mutator snapshot	2026-12-18T07:20:58.5864684Z Downloading single artifact
+  Download the previous mutator snapshot	2026-12-18T07:20:59.5339983Z Artifact download completed successfully.
+  Run E2E tests	2026-12-18T07:21:01.8312065Z  Test Files  1 failed | 1 passed (2)
+  Run mutation tests	2026-12-18T07:21:03.5953711Z 29 mutants, 0 to run (7 decided by the cached type check)
+  Save the mutator snapshot	2026-12-18T07:21:05.1371992Z Artifact mutator-snapshot has been successfully uploaded! Final size is 14705 bytes. Artifact ID is 17203818874
+  Create issues for new findings	2026-12-18T07:21:06.3473962Z No new safety-net findings
+  ```
+
+  issue #1 に記録された mutant keys と issue #2 の E2E key は既存記録のキー群と一致し、run 後も safety-net issue は #1・#2 のままだった。`No new safety-net findings` のログと issue 数が変わらなかったことから、最新テンプレートで既存 key の重複作成が抑止されたと判定した。
+
 ### G. 最新テンプレートで既存 issue key の重複を防止
 
 - コミット: `89cb164c6ae4cc10594b79fe5ba7d068a015d533`（G）
