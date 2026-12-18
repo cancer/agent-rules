@@ -17,7 +17,7 @@ $ARGUMENTS
 
 ## 判断基準 knowledge の参照
 
-レビュー開始前に、レビュー観点の根拠となる既存 knowledge を `mcp__knowledge__search_knowledge` で検索する（例: 「コードレビュー 判断基準」「レビュー 観点」）。ヒットしたら `mcp__knowledge__read_knowledge` で本文を読み、その原則に沿って観点を調整する。
+レビュー開始前に、レビュー観点の根拠となる既存 knowledge を `search_knowledge` で検索する（呼び方は CLAUDE.md「ユーザー knowledge の参照」。例: 「コードレビュー 判断基準」「レビュー 観点」）。ヒットしたら `read_knowledge` で本文を読み、その原則に沿って観点を調整する。
 
 - knowledge はレビュー観点の根拠・重み付けにのみ使う。knowledge の内容そのものをレビュー出力に含めない
 - 該当する knowledge が無ければ、デフォルトの観点でレビューする（以下の通り）。

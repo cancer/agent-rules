@@ -3,7 +3,7 @@ name: test-review
 description: テストコードと変更コードを分析し、テスト戦略の妥当性・テスト品質上のリスク・追加確認が必要な箇所を根拠付きのレビュー候補として提示する。機械検出（無効化・focused マーカー・空検証・モック偏重・外部依存・単体テストの分類乖離・重複・未検証の分岐/例外/境界・遅いテスト・不安定なテスト・生き残った変異）はスクリプトで顕出し、テスト戦略とテスト意図の妥当性を LLM がレビューする。「テストをレビューして」「このテストで十分?」「テスト戦略を見て」「テストの品質が不安」「flaky を調べて」「モックばかりのテストを見て」「カバレッジ/ミューテーション結果を読んで」と頼まれた場面では必ず使う。PR 前にテストの妥当性を確かめたい場面、テストが薄い/重い/壊れやすいという懸念が語られた場面でも使う。実装コード起点でテストギャップを探すのは test-analyze、実装コードの設計レビューは code-review、これから書くテストの進め方は write-test の領分
 argument-hint: "[<path>...] [--base <ref>] [--exclude <pattern>]... [--spec <path>]... [--known-issues <path>] [--answers <path>] [--implementer <agent-name>] [--test-json <file>]... [--nextest-json <file>]... [--coverage-lcov <file>] [--coverage-json <file>] [--mutation-json <file>]"
 model: opus
-allowed-tools: Read, Glob, Grep, Bash, Skill, SendMessage, mcp__knowledge__search_knowledge, mcp__knowledge__read_knowledge
+allowed-tools: Read, Glob, Grep, Bash, Skill, SendMessage, mcp__mcp-portal__portal_codemode_execute
 user-invocable: true
 ---
 
@@ -69,7 +69,7 @@ reject の際、記録（コミット本文・PR）を照会して当時の判�
 
 ### 0. 判断基準 knowledge の参照
 
-レビュー観点の根拠となる既存 knowledge を `mcp__knowledge__search_knowledge` で検索する（例:「テスト 戦略 単体 統合」「検証手段 選択基準」）。ヒットしたら `mcp__knowledge__read_knowledge` で本文を読み、観点の重み付けに反映する。knowledge の内容そのものは出力に含めない。
+レビュー観点の根拠となる既存 knowledge を `search_knowledge` で検索する（呼び方は CLAUDE.md「ユーザー knowledge の参照」。例:「テスト 戦略 単体 統合」「検証手段 選択基準」）。ヒットしたら `read_knowledge` で本文を読み、観点の重み付けに反映する。knowledge の内容そのものは出力に含めない。
 
 ### 1. 機械検出（スクリプト実行）
 

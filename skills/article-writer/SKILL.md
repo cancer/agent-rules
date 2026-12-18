@@ -3,7 +3,7 @@ name: article-writer
 model: opus
 description: 技術記事を執筆・構成する。「○○向けの記事を書いて」「記事のドラフトを作って/改訂して」「連載の次回を書いて」と頼まれた場面で使う。対象媒体ごとの執筆ルールは writing 系 knowledge を読んで適用する。記事の新規執筆・改訂が対象で、既存文書の校正だけが目的なら別
 argument-hint: <対象媒体、記事トピック、対象読者、連載の文脈など>
-allowed-tools: Read, Glob, Grep, WebFetch, WebSearch, Edit, MultiEdit, Write, Bash, Agent, mcp__knowledge__search_knowledge, mcp__knowledge__read_knowledge, mcp__context7__resolve-library-id, mcp__context7__query-docs
+allowed-tools: Read, Glob, Grep, WebFetch, WebSearch, Edit, MultiEdit, Write, Bash, Agent, mcp__mcp-portal__portal_codemode_execute, mcp__context7__resolve-library-id, mcp__context7__query-docs
 user-invocable: true
 ---
 

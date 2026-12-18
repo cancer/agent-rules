@@ -2,7 +2,7 @@
 tags: [proposal-outline]
 max_turns: 30
 timeout_seconds: 900
-allowed_tools: [Skill, Read, Glob, Grep, Write, Edit, Bash, WebSearch, WebFetch, mcp__pxgrid-company-context__list_docs, mcp__pxgrid-company-context__get_doc, mcp__knowledge__read_knowledge, mcp__knowledge__search_knowledge]
+allowed_tools: [Skill, Read, Glob, Grep, Write, Edit, Bash, WebSearch, WebFetch, mcp__pxgrid-company-context__list_docs, mcp__pxgrid-company-context__get_doc, mcp__mcp-portal__portal_codemode_execute]
 ---
 
 proposal-outline を使って、次の架空依頼の提案骨子を作ってください。評価用の作業ディレクトリ（C0）は、カレントディレクトリ直下の `work/` です（Write でファイルを書けばディレクトリも作られます）。評価環境では pxgrid-company-context、knowledge、esa の MCP は使えません。使えなかったことを industry-notes.md の不明点に記録し、その手順だけを飛ばして進めてください。

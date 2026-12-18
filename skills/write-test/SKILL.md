@@ -1,8 +1,7 @@
 ---
 name: write-test
-model: sonnet
 description: 機能追加・バグ修正・振る舞いの変更で、本番コードより先にテストを書く際に従う方針（テストファースト）。write-code の Step 1 から使われ、テストを書くすべての場面で使用する。実装全体の共通方針は write-code、書いたテストのレビューは test-review の領分
-allowed-tools: Bash, Read, Edit, Write, Glob, Grep, Skill, mcp__knowledge__search_knowledge, mcp__knowledge__read_knowledge
+allowed-tools: Bash, Read, Edit, Write, Glob, Grep, Skill, mcp__mcp-portal__portal_codemode_execute
 user-invocable: false
 ---
 

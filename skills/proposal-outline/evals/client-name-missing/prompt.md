@@ -2,7 +2,7 @@
 tags: [proposal-outline]
 max_turns: 10
 timeout_seconds: 300
-allowed_tools: [Skill, Read, Glob, Grep, Write, Edit, Bash, mcp__pxgrid-company-context__list_docs, mcp__pxgrid-company-context__get_doc, mcp__knowledge__read_knowledge, mcp__knowledge__search_knowledge]
+allowed_tools: [Skill, Read, Glob, Grep, Write, Edit, Bash, mcp__pxgrid-company-context__list_docs, mcp__pxgrid-company-context__get_doc, mcp__mcp-portal__portal_codemode_execute]
 ---
 
 proposal-outline を使って次の相談を受けてください。

@@ -2,7 +2,6 @@
 name: verify-task
 description: Jev の回答を機械集約して、ワーカーの成果物が指示どおり完了しているかを検証する。完了チェックに特化し、品質レビューはしない。サブエージェントの作業を受け取った場面で使う。原則ベースの品質レビューは code-review の領分
 argument-hint: <指示内容> <worktreeパスまたはブランチ名> [issue参照] [base]
-model: sonnet
 allowed-tools: Bash, Read, Glob, Grep
 user-invocable: false
 ---

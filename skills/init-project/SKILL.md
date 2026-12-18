@@ -2,7 +2,7 @@
 name: init-project
 description: 空のディレクトリから新規プロジェクトを初期構築し、テストの実行と評価ができる状態（テスト実行・型検査・lint・format・未使用検出・カバレッジのファイル出力・CI）まで揃えるスキル。「新しいプロジェクトを作る」「ゼロから作る」「scaffolding したい」「リポジトリを新規に立てる」「新規で MCP サーバ / Worker / CLI を作りたい」と言われた場面では必ず使う。テスト環境やカバレッジ・CI の話が出ていなくても、新規プロジェクトの作成であれば使う。既存リポジトリへのテスト環境の後付けは対象外。CLAUDE.md だけを生成するのはビルトイン init の領分、既存コードへの実装は dev-workflow の領分
 argument-hint: "[<path>] [--stack workers|web|lib|rust]"
-allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion, Skill, mcp__knowledge__search_knowledge, mcp__knowledge__read_knowledge
+allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion, Skill, mcp__mcp-portal__portal_codemode_execute
 user-invocable: true
 ---
 

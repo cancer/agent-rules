@@ -1,18 +1,9 @@
 ---
 name: write-code
-model: sonnet
 description: コードを実装・修正・生成する際に必ず従う共通方針。新規実装・バグ修正・リファクタリング・PoC/MVP/プロトタイプ作成・スクリプト作成など、コードを書くすべての場面で使用する。計画だけを立てるのは plan、書いたコードのレビューは code-review の領分
-allowed-tools: Bash, Read, Edit, Write, Glob, Grep, Skill, mcp__knowledge__search_knowledge, mcp__knowledge__read_knowledge, mcp__knowledge__get_topic
+allowed-tools: Bash, Read, Edit, Write, Glob, Grep, Skill, mcp__mcp-portal__portal_codemode_execute
 user-invocable: false
 ---
-
-# ユーザー knowledge の参照
-
-方針決定・設計判断・実装を行なう場面では、判断を確定させる前に以下の手順で検証しなければならない
-
-- 関連する既存知見を `mcp__knowledge__search_knowledge` で検索する
-- ヒットしたら `mcp__knowledge__read_knowledge` で本文を読む
-- knowledge の内容を踏まえて、判断が妥当か検証する
 
 # コード実装の共通方針
 
@@ -48,9 +39,9 @@ user-invocable: false
 書くコードの品質バーは **`code-review` スキルが検査する観点そのもの**とする。品質基準を write-code 側に二重に持たず、単一の情報源に従う。
 
 - 満たすべき観点（堅牢性・変更容易性・低認知負荷・コメント・スタイル・モジュール分割）: `code-review` のレビュー観点
-- 各観点の具体的な判断基準: `mcp__knowledge__get_topic` で構造ノート `software-design` を読み（載っている知見の title と description が返る）、該当する知見を `mcp__knowledge__read_knowledge` で読む
+- 各観点の具体的な判断基準: knowledge の `get_topic` で構造ノート `software-design` を読み（載っている知見の title と description が返る）、該当する知見を `read_knowledge` で読む
 
-判断を確定させる前に、冒頭「ユーザー knowledge の参照」の手順で該当する知見を必ず読み、code-review の観点を満たすコードを書くこと。
+判断を確定させる前に、CLAUDE.md「ユーザー knowledge の参照」の手順で該当する知見を必ず読み、code-review の観点を満たすコードを書くこと。
 
 これに加え、**実装時のみの規律**（レビュー対象のコードには現れない、書く過程の制約）として次を守る。
 

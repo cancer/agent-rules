@@ -7,7 +7,7 @@
 
 方針決定・設計判断・計画立案・実装・執筆・レビュー・回答が必要な場面では、判断を確定させる前に以下の手順で検証しなければならない
 
-- knowledge と llm-wiki は MCP portal（mcp-portal）経由で使う。portal_codemode_execute の中で `codemode.<ツール名>(...)` として呼ぶ
+- knowledge と llm-wiki は MCP portal（mcp-portal）経由で使う。portal_codemode_execute の中で `codemode.<ツール名>(...)` として呼ぶ。mcp-portal が無い環境（Codex）では、knowledge MCP サーバーの `search_knowledge` / `read_knowledge` / `get_topic` を直接呼ぶ
 - 関連する既存知見を `codemode.knowledge_search_knowledge` で検索する
 - ヒットしたら `codemode.knowledge_read_knowledge` で本文を読む
 - knowledge の内容を踏まえて、判断が妥当か検証する

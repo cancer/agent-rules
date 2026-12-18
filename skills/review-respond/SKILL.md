@@ -109,7 +109,7 @@ gh pr diff <number> --repo <owner/repo> --name-only
 
 #### 判断基準 knowledge による補正
 
-分類を確定させる前に、判断の根拠となる既存 knowledge を `mcp__knowledge__search_knowledge` で検索する（例: 「コードレビュー 判断基準」「PR 粒度」）。ヒットしたら `mcp__knowledge__read_knowledge` で本文を読み、その原則に基づいて分類テーブルを調整する。
+分類を確定させる前に、判断の根拠となる既存 knowledge を `search_knowledge` で検索する（呼び方は CLAUDE.md「ユーザー knowledge の参照」。例: 「コードレビュー 判断基準」「PR 粒度」）。ヒットしたら `read_knowledge` で本文を読み、その原則に基づいて分類テーブルを調整する。
 
 #### 対応方針の決定
 
