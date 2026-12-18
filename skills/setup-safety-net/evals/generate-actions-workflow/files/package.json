@@ -1,0 +1,8 @@
+{
+  "name": "health-service",
+  "private": true,
+  "scripts": {
+    "test:e2e": "playwright test",
+    "test:mutation": "mutator --fail-on-survived"
+  }
+}
