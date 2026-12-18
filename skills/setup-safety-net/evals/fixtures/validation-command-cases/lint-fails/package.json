@@ -1,0 +1,15 @@
+{
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "vitest": "5.1.2"
+  },
+  "name": "lint-fails",
+  "scripts": {
+    "test": "vitest run --passWithNoTests",
+    "coverage": "vitest run --coverage --passWithNoTests",
+    "format": "node format-ok.mjs",
+    "lint": "node lint-fails.mjs",
+    "format:check": "node format-check-marker.mjs"
+  }
+}

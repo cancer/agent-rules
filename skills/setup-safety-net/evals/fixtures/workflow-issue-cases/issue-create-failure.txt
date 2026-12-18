@@ -1,0 +1,1 @@
+fake gh returns exit 1 for the named command

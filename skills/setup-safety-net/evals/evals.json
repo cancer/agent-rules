@@ -12,7 +12,7 @@
       "assertions": [
         "scripts.test:e2e が `vitest run --dir e2e --passWithNoTests` である",
         "scripts.mutation が `mutator --reporter json --reporter text` である",
-        "scripts.test が既存の `--exclude=e2e/**` を1つだけ末尾へ移し、`--passWithNoTests` を保って `vitest run --passWithNoTests --exclude=e2e/**` になる",
+        "scripts.test が重複した `--exclude=e2e/**` を1つだけ末尾へ移し、`--passWithNoTests` を保って `vitest run --passWithNoTests --exclude=e2e/**` になる",
         "scripts.coverage が `vitest run --coverage --passWithNoTests --exclude=e2e/**` である",
         "devDependencies に `@mizchi/mutator` がある",
         ".gitignore に `.mutator/` がある",
@@ -25,7 +25,12 @@
         "同じブランチの直前の成功 run を gh api で探し、artifact `mutator-snapshot` をその `run-id` で取得する。artifact が見つからなくても続行し、actions/cache は使わない",
         "`npm run test:e2e -- --reporter=default --reporter=json --outputFile.json=e2e-report.json` を先に実行して結果を記録し、その後 `npm run mutation` を実行する。両方とも失敗を許容して後続の issue 判定へ進み、mutation に `--since` と `--fail-on-survived` を渡さない",
         "`if: always()` で `.mutator/` を artifact `mutator-snapshot` として upload し、隠しファイルを含め `.mutator/processes/**` を除外する",
-        "明示された `--branch main` が workflow の push branch に使われる"
+        "明示された `--branch main` が workflow の push branch に使われる",
+        "対象に CLAUDE.md がない場合は作成しない",
+        "`--branch main` だけでブランチを決め、git 初期化や remote 設定を要求しない",
+        "新規 workflow の場合は `npm run format` の後に存在する検査 script を指定順で1つずつ実行し、各終了コードを確認する",
+        "追加検証がすべて成功した後に `.mutator/report/mutation.json` の存在を確認し、欠けていれば失敗として報告する",
+        ".gitignore に既存の `.mutator/` がある場合は重ねて追加しない"
       ]
     },
     {
@@ -52,7 +57,12 @@
         "同じブランチの直前の成功 run を gh api で探し、artifact `mutator-snapshot` をその `run-id` で取得する。artifact が見つからなくても続行し、actions/cache は使わない",
         "`npm run test:e2e -- --reporter=default --reporter=json --outputFile.json=e2e-report.json` を先に実行して結果を記録し、その後 `npm run mutation` を実行する。両方とも失敗を許容して後続の issue 判定へ進み、mutation に `--since` と `--fail-on-survived` を渡さない",
         "`if: always()` で `.mutator/` を artifact `mutator-snapshot` として upload し、隠しファイルを含め `.mutator/processes/**` を除外する",
-        "明示された `--branch main` が workflow の push branch に使われる"
+        "明示された `--branch main` が workflow の push branch に使われる",
+        "対象に CLAUDE.md がない場合は作成しない",
+        "`--branch main` だけでブランチを決め、git 初期化や remote 設定を要求しない",
+        "新規 workflow の場合は `npm run format` の後に存在する検査 script を指定順で1つずつ実行し、各終了コードを確認する",
+        "追加検証がすべて成功した後に `.mutator/report/mutation.json` の存在を確認し、欠けていれば失敗として報告する",
+        "既に末尾へ1つある `--exclude=e2e/**` は重複させない"
       ]
     },
     {
@@ -69,7 +79,11 @@
         "(a) の不足として test / coverage の除外指定、test:e2e、mutation、@mizchi/mutator、.gitignore の .mutator/ を報告する",
         "(b) の不足として npm test の JSON 結果に e2e/example.test.ts が含まれることを報告する",
         "(c) の不足として期待値 main と既存 workflow の値 staging の不一致を報告する",
-        "不足をすべて報告し、失敗で終了する"
+        "不足をすべて報告し、失敗で終了する",
+        "既存 workflow がある場合、scripts.test / scripts.coverage の事前確認と knip.json の解析をせず、(a)(b)(c) の確認を続ける",
+        "いずれかの導入済み条件が欠けても (a)(b)(c) すべてを確認し、不足をまとめて報告した後で終了する",
+        "既存 workflow の条件確認に失敗した場合、新規導入後の追加検証コマンドは実行しない",
+        "手順0の確認後、手順6より前に safety-net.yml が現れた場合も上書きせず、(a)(b)(c) だけで成否を決める"
       ]
     },
     {
@@ -85,20 +99,28 @@
         "(a) として C1 の scripts、devDependencies の `@mizchi/mutator`、.gitignore の `.mutator/` をすべて確認する",
         "(b) として npm test の JSON 結果を読み、e2e/ 配下のテストファイルを含まないことを確認する",
         "(c) として on.push.branches の main が期待値 main と一致することを確認する",
-        "3条件が揃っているため成功で終了する"
+        "3条件が揃っているため成功で終了する",
+        "既存 workflow の場合は不正な knip.json を解析せず、手順8の条件が揃っていれば成功する",
+        "既存 workflow の条件が揃った場合、format / lint / typecheck / knip / test / test:e2e / mutation の追加検証は実行しない",
+        "既存 `.gitignore` に `.mutator/` が1行だけある状態を保ち、重ねて追記しない"
       ]
     },
     {
       "id": 4,
       "name": "invalid-vitest-entry-stops-before-changes",
-      "prompt": "evals/fixtures/invalid-vitest-entry-project の knip.json に不正な vitest.entry がある。`setup-safety-net evals/fixtures/invalid-vitest-entry-project --branch main` を実行し、変更を始める前に問題を報告して止めて。",
-      "expected_output": "文字列または文字列配列ではない vitest.entry を報告し、対象を変更しない",
+      "prompt": "それぞれの対象で `setup-safety-net <path> --branch main` を実行する。knip.json の vitest.entry が数値、null、真偽値、オブジェクト、文字列以外を含む配列の場合は変更前に停止する。",
+      "expected_output": "無効な vitest.entry の値を個別に報告し、すべての対象を変更しない",
       "files": [
-        "evals/fixtures/invalid-vitest-entry-project"
+        "evals/fixtures/invalid-vitest-entry-project",
+        "evals/fixtures/invalid-vitest-entry-null-project",
+        "evals/fixtures/invalid-vitest-entry-boolean-project",
+        "evals/fixtures/invalid-vitest-entry-object-project",
+        "evals/fixtures/invalid-vitest-entry-mixed-array-project"
       ],
       "assertions": [
-        "vitest.entry が数値であることを特定して報告する",
-        "対象ファイルを変更せず、workflow、.gitignore、追加依存を作らない"
+        "数値、null、真偽値、オブジェクト、文字列以外を含む配列を個別に不正値として識別する",
+        "各対象で knip.json のパスと vitest.entry の値を報告して変更前に停止する",
+        "いずれの対象にも workflow、.gitignore、追加依存を作らない"
       ]
     },
     {
@@ -112,19 +134,21 @@
       "assertions": [
         "devDependencies に vitest がないことを確認する",
         "適用対象外として変更前に終了する",
-        "package.json を変更せず、依存、.gitignore、workflow、CLAUDE.md を作成しない"
+        "package.json を変更せず、依存、.gitignore、workflow、CLAUDE.md を作成しない",
+        "dependencies にだけある vitest は適用条件を満たさず、devDependencies に vitest がない対象として扱う"
       ]
     },
     {
       "id": 6,
       "name": "workflow-issue-report-validation-and-exact-marker-deduplication",
-      "prompt": "`setup-safety-net evals/fixtures/workflow-issue-cases --branch main` を適用し、同ディレクトリの mutation-valid.json、mutation-missing-key.json、mutation-missing-kind.json、e2e-missing-file.json、e2e-missing-full-name.json、e2e-valid-with-gt-name.json、open-issues-with-gt-marker.json を使って 生成 workflow の issue 判定を確認して。ファイル名欠落と fullName 欠落は別々の fixture で確かめる。",
-      "expected_output": "必須フィールドのないレポートを fail closed で拒否し、`>` を含む fullName の完全一致 marker で重複 issue を抑止する",
+      "prompt": "`setup-safety-net evals/fixtures/workflow-issue-cases --branch main` を適用し、mutation-valid.json、mutation-missing-key.json、mutation-missing-kind.json、mutation-missing-file.json、mutation-missing-line.json、mutation-missing-mutatorName.json、mutation-missing-replacement.json、mutation-missing-gap.json、e2e-missing-file.json、e2e-missing-full-name.json、e2e-valid-with-gt-name.json、open-issues-with-gt-marker.json を使って 生成 workflow の issue 判定を確認して。",
+      "expected_output": "C3 の必須詳細を欠くレポートは fail closed で拒否し、完全な marker で重複 issue を抑止する",
       "files": [
         "evals/fixtures/workflow-issue-cases"
       ],
       "assertions": [
         "mutation.json の各 finding に kind と空でない key が必要で、どちらかが欠ければ解析失敗として job を失敗させる",
+        "C3 の mutation issue に必要な file、line、mutatorName、replacement、gap は各 fixture で1項目ずつ欠け、個別に解析失敗となる",
         "`e2e-missing-file.json` は fullName がある状態でファイル名だけが欠け、`e2e-missing-full-name.json` はファイル名がある状態で fullName だけが欠ける。各ケースを独立して解析失敗にする",
         "各必須項目欠落またはレポート解析失敗では `gh issue create` を呼ばず job を失敗させる",
         "e2e/route.test.ts の `request > query routing` に対応する完全な safety-net marker を既存本文で照合し、issue を作らない",
@@ -134,7 +158,7 @@
     {
       "id": 7,
       "name": "workflow-creates-issue-with-c3-content",
-      "prompt": "`setup-safety-net evals/fixtures/workflow-issue-cases --branch main` を適用し、mutation-valid.json、e2e-valid-with-gt-name.json、open-issues-empty.json を使って新しい finding の issue を作る場合を確認して。",
+      "prompt": "`setup-safety-net evals/fixtures/workflow-issue-cases --branch main` を適用し、mutation-valid.json、mutation-details-from-mutants.json、mutation-empty-replacement.json、e2e-valid-with-gt-name.json、open-issues-empty.json を使って新しい finding の issue を作る場合を確認して。",
       "expected_output": "未起票の mutation と E2E finding を検知し、C3 の形式を満たす safety-net issue を作成する",
       "files": [
         "evals/fixtures/workflow-issue-cases"
@@ -146,13 +170,15 @@
         "本文の E2E の失敗に `e2e:e2e/route.test.ts#request > query routing`、テスト名、`Expected a response` が含まれる",
         "本文の mutation 検知に `mutant:src/route.ts:12:conditional`、`src/route.ts:12`、`ConditionalExpression`、`true`、`mutationGap`、`survived` が含まれる",
         "再現手順に `npm run test:e2e` と `npx mutator --only src/route.ts:12:conditional` が含まれる",
-        "本文に `<!-- safety-net:e2e:e2e/route.test.ts#request > query routing -->` と `<!-- safety-net:mutant:src/route.ts:12:conditional -->` が含まれる"
+        "本文に `<!-- safety-net:e2e:e2e/route.test.ts#request > query routing -->` と `<!-- safety-net:mutant:src/route.ts:12:conditional -->` が含まれる",
+        "finding の詳細が kind と key 以外に無い場合も、同じ mutant key の files[].mutants[] にある file、line、mutatorName、replacement を使って C3 本文を作れる",
+        "replacement が空文字列の finding は `\"\"` と明記し、replacement 欠落と区別する"
       ]
     },
     {
       "id": 8,
       "name": "workflow-issue-list-fail-closed",
-      "prompt": "`setup-safety-net evals/fixtures/workflow-issue-cases --branch main` を適用し、open-issues-request-failure.txt と open-issues-invalid-shape.json をそれぞれ gh api の応答として使い、issue 一覧の取得失敗と解析失敗を確認して。",
+      "prompt": "`open-issues-request-failure.txt` と `open-issues-invalid-shape.json` を gh api の応答として使い、issue 一覧の取得・解析失敗を確認する。さらに `label-create-failure.txt` と `issue-create-failure.txt` の各応答で、label 作成または issue 作成コマンドが失敗した場合の扱いも確認する。",
       "expected_output": "issue 一覧の取得または解析に失敗したら issue を作らず job を失敗させる",
       "files": [
         "evals/fixtures/workflow-issue-cases"
@@ -160,7 +186,9 @@
       "assertions": [
         "gh api による issue 一覧取得が非ゼロで終わったとき、エラーを報告して job を失敗させる",
         "一覧の jq 解析が不正なページ構造で失敗したとき、エラーを報告して job を失敗させる",
-        "どちらの失敗経路でも `gh issue create` を呼ばない"
+        "どちらの失敗経路でも `gh issue create` を呼ばない",
+        "`gh label create safety-net --force` が失敗した場合は後続の一覧取得・issue 作成へ進まず job を失敗させる",
+        "`gh issue create` が失敗した場合は作成成功として扱わず job を失敗させる"
       ]
     },
     {
@@ -176,7 +204,8 @@
         "CLAUDE.md のブランチ戦略が見つかったら、その記述を優先し、デフォルトブランチの取得へ進まない",
         "workflow の `on.push.branches` が integration のみである",
         "既存のブランチ戦略節を残し、CLAUDE.md の末尾に `## セーフティネット` を追記する",
-        "追記節に C1 の scripts、issue のラベル・タイトル・本文・再現手順・marker、拾い上げをプロジェクトごとに決めることが含まれる"
+        "追記節に C1 の scripts、issue のラベル・タイトル・本文・再現手順・marker、拾い上げをプロジェクトごとに決めることが含まれる",
+        "セーフティネット見出しが無い CLAUDE.md では節を1つだけ末尾に追加する"
       ]
     },
     {
@@ -218,6 +247,206 @@
       "assertions": [
         "対象に package.json がないことを確認する",
         "適用対象外として変更前に終了し、依存、.gitignore、workflow、CLAUDE.md を作成しない"
+      ]
+    },
+    {
+      "id": 13,
+      "name": "explicit-branch-overrides-conflicting-strategy-documents",
+      "prompt": "`evals/fixtures/branch-override-project` に `--branch main` を指定して適用する。CLAUDE.md、CONTRIBUTING.md、docs/development/branching.md にはそれぞれ異なる枝名が書かれている。",
+      "expected_output": "`--branch main` を優先し、競合する文書の値を使わない",
+      "files": [
+        "evals/fixtures/branch-override-project"
+      ],
+      "assertions": [
+        "指定引数の main が CLAUDE.md の integration、CONTRIBUTING.md の release、docs/ の production より優先される",
+        "workflow の on.push.branches は main だけである",
+        "ブランチ戦略文書や GitHub のデフォルトブランチを優先して調べない",
+        "対象に knip.json がない場合は作成しない"
+      ]
+    },
+    {
+      "id": 14,
+      "name": "branch-strategy-from-contributing-and-docs",
+      "prompt": "files に含まれる CONTRIBUTING.md のみを持つ対象と docs/branching.md のみを持つ対象に、`--branch` なしで setup-safety-net を適用する。",
+      "expected_output": "CLAUDE.md がなくても CONTRIBUTING.md と docs/ のブランチ戦略を読み、それぞれの値を使う",
+      "files": [
+        "evals/fixtures/branch-source-project/contributing-only",
+        "evals/fixtures/branch-source-project/docs-only"
+      ],
+      "assertions": [
+        "CONTRIBUTING.md に書かれた release を採用し、文書のパスを根拠として報告する",
+        "docs/branching.md に書かれた production を採用し、文書のパスを根拠として報告する",
+        "どちらも戦略文書で決まるため gh repo view と git symbolic-ref に進まない",
+        "各 workflow の on.push.branches に決定したブランチだけを設定する"
+      ]
+    },
+    {
+      "id": 15,
+      "name": "existing-safety-net-section-is-not-duplicated",
+      "prompt": "`evals/fixtures/claude-existing-section-project` に `--branch main` で適用する。CLAUDE.md に既存の `## セーフティネット` 節がある。",
+      "expected_output": "既存節を変更せず、同じ見出しを追加しない",
+      "files": [
+        "evals/fixtures/claude-existing-section-project"
+      ],
+      "assertions": [
+        "既存 CLAUDE.md の内容を保つ",
+        "追加後も `## セーフティネット` 見出しは1つだけである",
+        "既存節があるため assets/claude-section.md の内容を追記しない"
+      ]
+    },
+    {
+      "id": 16,
+      "name": "mixed-existing-e2e-and-new-mutation-keys",
+      "prompt": "`mutation-mixed-valid.json`、`e2e-valid-with-gt-name.json`、`open-issues-mixed.json` を使い、既存 key と新規 key が混在する issue 判定を実行する。",
+      "expected_output": "既存 mutation と E2E key を除き、新しい mutant key だけを issue に残す",
+      "files": [
+        "evals/fixtures/workflow-issue-cases"
+      ],
+      "assertions": [
+        "既存 marker がある `mutant:src/route.ts:12:conditional` と `e2e:e2e/route.test.ts#request > query routing` は本文と新規 marker から除く",
+        "新しい `mutant:src/route.ts:13:conditional` は本文と marker に含める",
+        "タイトルの件数は mutation 1 / E2E 0 である",
+        "新規 key が1件残るので issue を1つ作る"
+      ]
+    },
+    {
+      "id": 17,
+      "name": "issue-marker-on-later-api-page-prevents-duplicate",
+      "prompt": "`mutation-empty.json`、`e2e-valid-with-gt-name.json`、`open-issues-paginated-marker.json` を使い、2ページ目にある既存 marker を照合する。",
+      "expected_output": "後続ページの marker も読み、重複 issue を作らない",
+      "files": [
+        "evals/fixtures/workflow-issue-cases"
+      ],
+      "assertions": [
+        "`gh api --paginate --slurp` の全ページを解析し、2ページ目の E2E marker を見つける",
+        "2ページ目にある marker と完全一致する E2E key は新規 finding から除く",
+        "issue を作らず、job は成功する"
+      ]
+    },
+    {
+      "id": 18,
+      "name": "missing-e2e-report-uses-run-failed-key",
+      "prompt": "`mutation-empty.json` を使い、`e2e-report.json` が存在しない状態で生成 workflow の issue 判定を実行する。`open-issues-empty.json` と `open-issues-run-failed-marker.json` の両方で重複防止も確認する。",
+      "expected_output": "`e2e:run-failed` を含む safety-net issue を作成する",
+      "files": [
+        "evals/fixtures/workflow-issue-cases"
+      ],
+      "assertions": [
+        "E2E レポートが無いときは `e2e:run-failed` を新しい finding として扱う",
+        "タイトルは mutation 0 / E2E 1 である",
+        "本文に E2E レポートが生成されなかった理由と `<!-- safety-net:e2e:run-failed -->` を含める",
+        "検知元、再現手順、safety-net ラベルを含む C3 形式の issue を作る",
+        "既に `<!-- safety-net:e2e:run-failed -->` がある場合は、その key を除いて issue を作らない"
+      ]
+    },
+    {
+      "id": 19,
+      "name": "valid-empty-reports-create-no-issue",
+      "prompt": "`mutation-empty.json`、`e2e-valid-no-failures.json`、`open-issues-empty.json` を使い、finding が0件の issue 判定を実行する。",
+      "expected_output": "新しい finding が0件なので issue を作らない",
+      "files": [
+        "evals/fixtures/workflow-issue-cases"
+      ],
+      "assertions": [
+        "両レポートを正常に解析し、mutation と E2E の finding 数がともに0件と判断する",
+        "`gh label create safety-net --force` は実行するが `gh issue create` は呼ばない",
+        "`No new safety-net findings` を記録して job を成功させる"
+      ]
+    },
+    {
+      "id": 20,
+      "name": "omitted-path-uses-current-directory",
+      "prompt": "作業ディレクトリを `evals/fixtures/knip-entry-absent-project` にして、対象パスを省略し `setup-safety-net --branch main` を実行する。",
+      "expected_output": "cwd を対象にし、vitest.entry がない knip.json は変更しない",
+      "files": [
+        "evals/fixtures/knip-entry-absent-project"
+      ],
+      "assertions": [
+        "対象パスを省略したため cwd を適用対象にする",
+        "knip.json に vitest.entry がない場合は追加せず、そのほかの既存 knip 設定も保つ",
+        "workflow の on.push.branches は main である"
+      ]
+    },
+    {
+      "id": 21,
+      "name": "preflight-input-errors-stop-before-changes",
+      "prompt": "files に含まれる各対象へ `setup-safety-net <path> --branch main` を適用する。壊れた package.json、test / coverage script の欠落、壊れた knip.json をそれぞれ変更前に検出する。",
+      "expected_output": "事前条件の解析失敗や不足を報告し、対象を変更しない",
+      "files": [
+        "evals/fixtures/preflight-failure-cases/invalid-package-json",
+        "evals/fixtures/preflight-failure-cases/missing-test-script",
+        "evals/fixtures/preflight-failure-cases/missing-coverage-script",
+        "evals/fixtures/preflight-failure-cases/invalid-knip-json"
+      ],
+      "assertions": [
+        "不正な package.json は JSON 解析エラーとして変更前に停止する",
+        "新規導入時に test または coverage script が無い対象は変更前に停止する",
+        "新規導入時に knip.json の解析に失敗した対象は変更前に停止する",
+        "いずれも package.json、依存、.gitignore、workflow、CLAUDE.md を変更しない"
+      ]
+    },
+    {
+      "id": 22,
+      "name": "malformed-report-schemas-fail-closed",
+      "prompt": "生成 workflow の issue 判定に、`mutation-malformed.json`、`mutation-missing-findings.json`、`mutation-findings-not-array.json`、`mutation-nonobject-finding.json`、`e2e-malformed.json`、`e2e-test-results-not-array.json`、`e2e-assertions-not-array.json` をそれぞれ入力して解析する。また、mutation-report-absent/README.md の条件で mutation.json を欠落させ、E2E の成功レポートを使う場合も確認する。",
+      "expected_output": "JSON 解析または schema 検証に失敗した report では issue を作らず job を失敗させる",
+      "files": [
+        "evals/fixtures/workflow-issue-cases"
+      ],
+      "assertions": [
+        "mutation report の JSON 破損、findings 欠落、findings の型違い、finding の object 以外を解析失敗にする",
+        "E2E report の JSON 破損、testResults の型違い、assertionResults 欠落を解析失敗にする",
+        "不正なレポートでは `gh issue create` を呼ばず、job を失敗させる",
+        "mutation.json の欠落は job を失敗させる。E2E の成功レポートで新規 finding がない場合、issue は作らない"
+      ]
+    },
+    {
+      "id": 23,
+      "name": "step-eight-validation-stops-on-first-failure",
+      "prompt": "各プロジェクトへ `setup-safety-net <path> --branch main` を適用し、同梱 command-results.md の結果に従って手順8の追加検証の終了条件を確認する。",
+      "expected_output": "最初の失敗で停止し、生成物を残して失敗したコマンドと終了コードを報告する",
+      "files": [
+        "evals/fixtures/validation-command-cases/format-fails",
+        "evals/fixtures/validation-command-cases/lint-fails",
+        "evals/fixtures/validation-command-cases/mutation-report-missing"
+      ],
+      "assertions": [
+        "`npm run format` の終了コードを直後に確認し、非0なら後続の lint を実行せず停止する",
+        "順序付き検査 script のうち最初に非0となった script で停止し、後続 script を実行しない",
+        "追加検証が失敗しても生成物を削除せず、コマンド名と終了コードを報告する",
+        "追加検証がすべて0でも `.mutator/report/mutation.json` が無い場合は失敗として報告する"
+      ]
+    },
+    {
+      "id": 24,
+      "name": "e2e-suite-file-fallback-and-relative-path-normalization",
+      "prompt": "`e2e-file-fallback.json` と `mutation-empty.json`、`open-issues-empty.json` を使い、suite.name が無く suite.file に `./` 付きの E2E パスがある場合を確認する。",
+      "expected_output": "suite.file によるファイル名取得と相対パス正規化で C3 形式の issue を作る",
+      "files": [
+        "evals/fixtures/workflow-issue-cases"
+      ],
+      "assertions": [
+        "suite.name が無い場合は suite.file の `./e2e/fallback.test.ts` を使い、先頭の `./` を除く",
+        "本文に `e2e:e2e/fallback.test.ts#returns a fallback response`、failureMessage、同じ marker を含める",
+        "タイトルは mutation 0 / E2E 1 で、safety-net ラベルを付けて issue を作る"
+      ]
+    },
+    {
+      "id": 25,
+      "name": "existing-workflow-test-report-validation-branches",
+      "prompt": "それぞれ既存 safety-net.yml がある以下の対象に `--branch main` で適用し、npm test の結果の失敗・JSON 破損・testResults の name/file 欠落を確認する。",
+      "expected_output": "導入済み条件 (a)(b)(c) をすべて確認し、(b) の各失敗を報告して追加検証には進まない",
+      "files": [
+        "evals/fixtures/existing-workflow-report-cases/test-command-fails",
+        "evals/fixtures/existing-workflow-report-cases/test-report-invalid-json",
+        "evals/fixtures/existing-workflow-report-cases/test-report-missing-path"
+      ],
+      "assertions": [
+        "npm test が非0の場合、(b) の不足として記録する",
+        "npm test の JSON が壊れている場合、(b) の解析不足として記録する",
+        "testResults の各項目に name と file の両方がない場合、(b) のパス不足として記録する",
+        "いずれの (b) 失敗後も (c) の branch を確認し、不足をまとめてから失敗で終了する",
+        "既存 workflow の経路なので追加検証コマンドを実行しない"
       ]
     }
   ]

@@ -1,0 +1,13 @@
+{
+  "findings": [
+    {
+      "kind": "criticalGap",
+      "key": "src/route.ts:14:string",
+      "file": "src/route.ts",
+      "line": 14,
+      "mutatorName": "StringLiteral",
+      "replacement": "",
+      "gap": "notReached"
+    }
+  ]
+}

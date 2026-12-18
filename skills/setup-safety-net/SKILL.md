@@ -61,7 +61,7 @@ scripts.mutation = mutator --reporter json --reporter text
 
 workflow は `test:e2e` の結果を保存した後、mutation の実行中だけ `e2e/` を一時退避し、ユニットテストで変異を検査する。E2E の失敗で mutation の baseline が失敗し、snapshot を保存できなくなることを防ぐ。
 
-issue 一覧の取得・解析、`mutation.json` または `e2e-report.json` の解析、必須項目の検証に失敗した場合は issue を作成せず job を失敗させる。必須項目は mutation finding の `kind` と `key`、失敗した E2E テストのファイル名と `fullName` である。
+issue 一覧の取得・解析、`mutation.json` または `e2e-report.json` の解析、必須項目の検証に失敗した場合は issue を作成せず job を失敗させる。必須項目は mutation finding の `kind` と `key`、検知対象の mutation finding では issue 本文に記載するファイル名・行番号・`mutatorName`・`replacement`・`gap`（または `reason`）、失敗した E2E テストではファイル名と `fullName` である。mutation の詳細は finding 自身または mutation report の `files` にある同じ mutant key の `mutants[]` から得る。1つでも得られなければ補完値で issue を作らず、job を失敗させる。
 
 ### 7. CLAUDE.md を更新する
 

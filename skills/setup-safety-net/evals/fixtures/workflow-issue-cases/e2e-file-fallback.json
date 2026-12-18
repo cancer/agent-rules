@@ -1,0 +1,14 @@
+{
+  "testResults": [
+    {
+      "file": "./e2e/fallback.test.ts",
+      "assertionResults": [
+        {
+          "status": "failed",
+          "fullName": "returns a fallback response",
+          "failureMessage": "Expected fallback response"
+        }
+      ]
+    }
+  ]
+}

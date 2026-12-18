@@ -1,0 +1,22 @@
+{
+  "findings": [
+    {
+      "kind": "mutationGap",
+      "key": "src/route.ts:12:conditional",
+      "file": "src/route.ts",
+      "line": 12,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "gap": "survived"
+    },
+    {
+      "kind": "mutationGap",
+      "key": "src/route.ts:13:conditional",
+      "file": "src/route.ts",
+      "line": 13,
+      "mutatorName": "ConditionalExpression",
+      "replacement": "true",
+      "gap": "survived"
+    }
+  ]
+}

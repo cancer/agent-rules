@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "vitest run --passWithNoTests",
-    "coverage": "vitest run --coverage --coverage.provider=istanbul --passWithNoTests"
+    "test": "vitest run --passWithNoTests --exclude=e2e/**",
+    "coverage": "vitest run --coverage --coverage.provider=istanbul --passWithNoTests --exclude=e2e/**",
+    "format": "node -e \"process.exit(0)\""
   },
   "devDependencies": {
     "@vitest/coverage-istanbul": "5.1.2",

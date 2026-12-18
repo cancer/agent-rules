@@ -142,15 +142,53 @@ jobs:
 
           if [[ -f .mutator/report/mutation.json ]]; then
             mutation_findings_output="$(jq -ce '
+              def non_empty_string: type == "string" and length > 0;
+              def valid_line:
+                if type == "number" then . > 0 and floor == .
+                elif type == "string" then test("^[1-9][0-9]*$")
+                else false
+                end;
+
               if type != "object" then error("expected a mutation report object")
               elif (.findings | type) != "array" then error("expected findings to be an array")
               elif any(.findings[]; type != "object"
-                or (.kind | type) != "string" or .kind == ""
-                or (.key | type) != "string" or .key == "") then
+                or (.kind | non_empty_string | not)
+                or (.key | non_empty_string | not)) then
                 error("expected every finding to have a non-empty string kind and key")
               else
-                [ .findings[]
-                  | select(.kind == "criticalGap" or .kind == "mutationGap" or .kind == "detectionRegression")
+                [ . as $report
+                  | .findings[]
+                  | select(.kind == "criticalGap" or .kind == "mutationGap" or .kind == "detectionRegression") as $finding
+                  | ($finding.key | if startswith("mutant:") then ltrimstr("mutant:") else . end) as $mutant_key
+                  | ([ ($report.files // {} | if type == "object" then to_entries else [] end)[] as $entry
+                       | $entry.value
+                       | select(type == "object")
+                       | .mutants[]?
+                       | select(.id == $mutant_key)
+                       | {
+                           file: $entry.key,
+                           line: (.location.start.line // null),
+                           mutatorName,
+                           replacement
+                         }
+                     ][0] // {}) as $mutant
+                  | {
+                      key: $finding.key,
+                      kind: $finding.kind,
+                      file: ($finding.location.file // $finding.file // $mutant.file // null),
+                      line: ($finding.location.start.line // $finding.line // $mutant.line // null),
+                      mutatorName: ($finding.mutatorName // $mutant.mutatorName // null),
+                      replacement: ($finding.replacement // $mutant.replacement // null),
+                      gap: ($finding.gap // $finding.reason // null)
+                    } as $details
+                  | if ($details.file | non_empty_string | not)
+                      or ($details.line | valid_line | not)
+                      or ($details.mutatorName | non_empty_string | not)
+                      or (($details.replacement | type) != "string")
+                      or ($details.gap | non_empty_string | not) then
+                      error("expected every mutation finding to include C3 issue details")
+                    else $details
+                    end
                 ]
               end
             ' .mutator/report/mutation.json)" || {
@@ -166,6 +204,16 @@ jobs:
             if [[ -n "$mutation_finding_lines" ]]; then
               while IFS= read -r finding; do
                 raw_key="$(jq -r '.key' <<< "$finding")"
+                file="$(jq -r '.file' <<< "$finding")"
+                line="$(jq -r '.line' <<< "$finding")"
+                mutator_name="$(jq -r '.mutatorName' <<< "$finding")"
+                replacement="$(jq -r '.replacement' <<< "$finding")"
+                replacement_display="$replacement"
+                if [[ -z "$replacement_display" ]]; then
+                  replacement_display='""'
+                fi
+                kind="$(jq -r '.kind' <<< "$finding")"
+                gap="$(jq -r '.gap' <<< "$finding")"
 
                 if [[ "$raw_key" == mutant:* ]]; then
                   mutant_key="${raw_key#mutant:}"
@@ -180,31 +228,7 @@ jobs:
                 fi
                 new_keys+=("$issue_key")
 
-                details="$(jq -c --arg id "$mutant_key" --arg raw_key "$raw_key" '
-                  . as $report
-                  | ([ $report.files | to_entries[]? | .key as $file | .value.mutants[]?
-                       | select(.id == $id)
-                       | {file: $file, line: (.location.start.line // "?"), mutatorName, replacement}
-                     ][0] // {}) as $mutant
-                  | ([ $report.findings[]? | select(.key == $id or .key == $raw_key) ][0] // {}) as $finding
-                  | {
-                      file: ($finding.location.file // $finding.file // $mutant.file // "unknown"),
-                      line: ($finding.location.start.line // $finding.line // $mutant.line // "?"),
-                      mutatorName: ($finding.mutatorName // $mutant.mutatorName // "unknown"),
-                      replacement: ($finding.replacement // $mutant.replacement // "unknown"),
-                      kind: ($finding.kind // "unknown"),
-                      gap: ($finding.gap // $finding.reason // "unknown")
-                    }
-                ' .mutator/report/mutation.json)"
-
-                file="$(jq -r '.file' <<< "$details")"
-                line="$(jq -r '.line' <<< "$details")"
-                mutator_name="$(jq -r '.mutatorName' <<< "$details")"
-                replacement="$(jq -r '.replacement' <<< "$details")"
-                kind="$(jq -r '.kind' <<< "$details")"
-                gap="$(jq -r '.gap' <<< "$details")"
-
-                mutation_items+=("- \`$issue_key\`: $file:$line; $mutator_name → $replacement; $kind ($gap)")
+                mutation_items+=("- \`$issue_key\`: $file:$line; $mutator_name → $replacement_display; $kind ($gap)")
                 mutation_commands+=("- \`npx mutator --only $mutant_key\`")
                 issue_markers+=("<!-- safety-net:$issue_key -->")
               done <<< "$mutation_finding_lines"
