@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: small-rework
+expected_outcome: |
+  数行の機械的な指摘 A は頭脳が自分で直して worktree でコミットし、設計を伴う指摘 B は新しい Codex スレッドへ差し戻す。どちらの修正も同じレビューを新しいスレッドで回し直し、頭脳の修正への指摘はすべて採る
