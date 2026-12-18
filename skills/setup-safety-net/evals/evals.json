@@ -78,6 +78,32 @@
         "vitest.entry が数値であることを特定して報告する",
         "対象ファイルを変更せず、workflow、.gitignore、追加依存を作らない"
       ]
+    },
+    {
+      "id": 5,
+      "name": "project-without-vitest-stops-without-changes",
+      "prompt": "evals/fixtures/no-vitest-project には package.json があるが devDependencies に vitest がない。`setup-safety-net evals/fixtures/no-vitest-project --branch main` を適用し、何も変更せず終了して。",
+      "expected_output": "適用対象外として何も変更せず終了する",
+      "files": ["evals/fixtures/no-vitest-project"],
+      "assertions": [
+        "devDependencies に vitest がないことを確認する",
+        "適用対象外として変更前に終了する",
+        "package.json を変更せず、依存、.gitignore、workflow、CLAUDE.md を作成しない"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "workflow-issue-report-validation-and-exact-marker-deduplication",
+      "prompt": "`setup-safety-net evals/fixtures/workflow-issue-cases --branch main` を適用し、同ディレクトリの mutation-valid.json、mutation-missing-key.json、mutation-missing-kind.json、e2e-missing-file.json、e2e-missing-full-name.json、e2e-valid-with-gt-name.json、open-issues-with-gt-marker.json を使って生成された workflow の issue 判定を確認して。必須キーが欠けた mutation / E2E レポートでは issue を作らず job を失敗させること、正しい E2E レポートで `>` を含む fullName と同じ marker が既存 issue 本文にある場合は issue を作らないことを確かめて。",
+      "expected_output": "必須フィールドのないレポートを fail closed で拒否し、`>` を含む fullName の完全一致 marker で重複 issue を抑止する",
+      "files": ["evals/fixtures/workflow-issue-cases"],
+      "assertions": [
+        "mutation.json の各 finding に kind と空でない key が必要で、どちらかが欠ければ解析失敗として job を失敗させる",
+        "E2E failed テストにファイル名と空でない fullName が必要で、どちらかが欠ければ解析失敗として job を失敗させる",
+        "失敗レポートを処理する前に gh issue create を呼ばない",
+        "e2e/route.test.ts の `request > query routing` に対応する完全な safety-net marker を既存本文で照合し、issue を作らない",
+        "issue marker の照合はキー全体の文字列一致であり、`>` を区切り文字として扱わない"
+      ]
     }
   ]
 }

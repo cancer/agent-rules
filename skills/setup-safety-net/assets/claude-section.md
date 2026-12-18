@@ -1,6 +1,6 @@
 ## セーフティネット
 
-`npm test` は実装中の反復で使うユニットテストである。C1 の scripts は次のとおりである。
+`npm test` は実装中の反復で使うユニットテストである。E2E と mutation の npm scripts は次のとおりである。
 
 - `test` / `coverage`: `--exclude=e2e/**` を付ける
 - `test:e2e`: `vitest run --dir e2e --passWithNoTests`

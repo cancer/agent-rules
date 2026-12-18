@@ -108,7 +108,7 @@ jobs:
             echo "::error::Could not list open safety-net issues; skipping issue creation"
             exit 1
           }
-          open_issue_bodies="$(jq -c '
+          open_issue_bodies="$(jq -ce '
             if type != "array" then error("expected an array of issue pages")
             elif any(.[]; type != "array") then error("expected each issue page to be an array")
             elif any(.[][]; type != "object") then error("expected each issue to be an object")
@@ -141,22 +141,31 @@ jobs:
           mutation_report_missing=0
 
           if [[ -f .mutator/report/mutation.json ]]; then
-            mutation_findings_output="$(jq -c '
+            mutation_findings_output="$(jq -ce '
               if type != "object" then error("expected a mutation report object")
               elif (.findings | type) != "array" then error("expected findings to be an array")
+              elif any(.findings[]; type != "object"
+                or (.kind | type) != "string" or .kind == ""
+                or (.key | type) != "string" or .key == "") then
+                error("expected every finding to have a non-empty string kind and key")
               else
-                .findings[]
-                | select(.kind == "criticalGap" or .kind == "mutationGap" or .kind == "detectionRegression")
+                [ .findings[]
+                  | select(.kind == "criticalGap" or .kind == "mutationGap" or .kind == "detectionRegression")
+                ]
               end
             ' .mutator/report/mutation.json)" || {
               echo "::error::Could not parse .mutator/report/mutation.json; skipping issue creation"
               exit 1
             }
 
-            if [[ -n "$mutation_findings_output" ]]; then
+            mutation_finding_lines="$(jq -c '.[]' <<< "$mutation_findings_output")" || {
+              echo "::error::Could not read mutation findings; skipping issue creation"
+              exit 1
+            }
+
+            if [[ -n "$mutation_finding_lines" ]]; then
               while IFS= read -r finding; do
-                raw_key="$(jq -r '.key // empty' <<< "$finding")"
-                [[ -n "$raw_key" ]] || continue
+                raw_key="$(jq -r '.key' <<< "$finding")"
 
                 if [[ "$raw_key" == mutant:* ]]; then
                   mutant_key="${raw_key#mutant:}"
@@ -198,7 +207,7 @@ jobs:
                 mutation_items+=("- \`$issue_key\`: $file:$line; $mutator_name → $replacement; $kind ($gap)")
                 mutation_commands+=("- \`npx mutator --only $mutant_key\`")
                 issue_markers+=("<!-- safety-net:$issue_key -->")
-              done <<< "$mutation_findings_output"
+              done <<< "$mutation_finding_lines"
             fi
           else
             echo "::error::.mutator/report/mutation.json was not created"
@@ -206,25 +215,43 @@ jobs:
           fi
 
           if [[ -f e2e-report.json ]]; then
-            e2e_failed_tests_output="$(jq -c --arg workspace "$GITHUB_WORKSPACE" '
+            e2e_failed_tests_output="$(jq -ce --arg workspace "$GITHUB_WORKSPACE" '
+              def file_name:
+                if (.suite.name | type) == "string" and .suite.name != "" then .suite.name
+                elif (.suite.file | type) == "string" and .suite.file != "" then .suite.file
+                else null
+                end;
+
               if type != "object" then error("expected an E2E report object")
               elif (.testResults | type) != "array" then error("expected testResults to be an array")
+              elif any(.testResults[]; type != "object") then
+                error("expected each test result to be an object")
+              elif any(.testResults[]; (.assertionResults | type) != "array") then
+                error("expected assertionResults to be an array for each test result")
               else
-                .testResults[] as $suite
-                | if ($suite.assertionResults | type) != "array" then
-                    error("expected assertionResults to be an array for each test result")
+                [ .testResults[] as $suite
+                  | $suite.assertionResults[]
+                  | select(.status == "failed")
+                  | {suite: $suite, assertion: .}
+                ] as $failed
+                | if any($failed[];
+                    (file_name | type) != "string"
+                    or (.assertion.fullName | type) != "string"
+                    or .assertion.fullName == "") then
+                    error("expected every failed test to have a file name and non-empty fullName")
                   else
-                    $suite.assertionResults[]
-                    | select(.status == "failed")
-                    | {
-                        file: (($suite.name // $suite.file // "unknown") as $name
+                    [ $failed[]
+                      | {
+                        file: (file_name as $name
                           | if ($name | startswith($workspace + "/")) then $name | ltrimstr($workspace + "/")
                             elif ($name | startswith("./")) then $name[2:]
                             else $name
                             end),
-                        fullName: (.fullName // ([.ancestorTitles[]?, .title] | map(select(. != null)) | join(" "))),
-                        message: ((.failureMessages[0] // .failureMessage // "E2E test failed") | .[0:500])
+                        fullName: .assertion.fullName,
+                        message: ((.assertion.failureMessages[0] // .assertion.failureMessage // "E2E test failed")
+                          | if type == "string" then .[0:500] else "E2E test failed" end)
                       }
+                    ]
                   end
               end
             ' e2e-report.json)" || {
@@ -232,7 +259,12 @@ jobs:
               exit 1
             }
 
-            if [[ -n "$e2e_failed_tests_output" ]]; then
+            e2e_failed_test_lines="$(jq -c '.[]' <<< "$e2e_failed_tests_output")" || {
+              echo "::error::Could not read E2E failures; skipping issue creation"
+              exit 1
+            }
+
+            if [[ -n "$e2e_failed_test_lines" ]]; then
               while IFS= read -r failed_test; do
                 file="$(jq -r '.file' <<< "$failed_test")"
                 full_name_output="$(jq -r '.fullName + "\u001f"' <<< "$failed_test")"
@@ -247,7 +279,7 @@ jobs:
                 new_keys+=("$issue_key")
                 e2e_items+=("- \`$issue_key\`: $message")
                 issue_markers+=("<!-- safety-net:$issue_key -->")
-              done <<< "$e2e_failed_tests_output"
+              done <<< "$e2e_failed_test_lines"
             fi
           else
             issue_key="e2e:run-failed"

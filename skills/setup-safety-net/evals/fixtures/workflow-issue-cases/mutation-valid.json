@@ -1,0 +1,9 @@
+{
+  "findings": [
+    {
+      "kind": "mutationGap",
+      "key": "src/route.ts:12:conditional",
+      "gap": "survived"
+    }
+  ]
+}

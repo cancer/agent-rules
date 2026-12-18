@@ -1,0 +1,12 @@
+{
+  "testResults": [
+    {
+      "assertionResults": [
+        {
+          "status": "failed",
+          "fullName": "request > query routing"
+        }
+      ]
+    }
+  ]
+}
