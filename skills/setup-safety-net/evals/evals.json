@@ -12,7 +12,12 @@
         "scripts.mutation が `mutator --reporter json --reporter text` である",
         "scripts.test が `vitest run --passWithNoTests --exclude=e2e/**` である",
         "scripts.coverage が `vitest run --coverage --passWithNoTests --exclude=e2e/**` である",
-        ".github/workflows/safety-net.yml が存在する"
+        "devDependencies に `@mizchi/mutator` がある",
+        ".gitignore に `.mutator/` がある",
+        ".github/workflows/safety-net.yml が存在する",
+        "`npm test -- --reporter=json --outputFile=<一時ファイル>` の JSON を読み、testResults の各 name または file に e2e/ 配下のパスが無いことを確認する",
+        "`npm run test:e2e -- --reporter=json --outputFile=<一時ファイル>` の JSON には fixture の e2e/safety-net.fixture.test.ts が含まれる",
+        "knip.json の文字列 vitest.entry を配列として扱い、既存値を残して `e2e/**/*.{test,spec}.{ts,tsx}` を追加する"
       ]
     },
     {
@@ -26,7 +31,12 @@
         "scripts.mutation が `mutator --reporter json --reporter text` である",
         "scripts.test が `vitest run --passWithNoTests --exclude=e2e/**` である",
         "scripts.coverage が `vitest run --coverage --coverage.provider=istanbul --passWithNoTests --exclude=e2e/**` である",
-        ".github/workflows/safety-net.yml が存在する"
+        "devDependencies に `@mizchi/mutator` がある",
+        ".gitignore に `.mutator/` がある",
+        ".github/workflows/safety-net.yml が存在する",
+        "`npm test -- --reporter=json --outputFile=<一時ファイル>` の JSON を読み、testResults の各 name または file に e2e/ 配下のパスが無いことを確認する",
+        "`npm run test:e2e -- --reporter=json --outputFile=<一時ファイル>` の JSON には fixture の e2e/safety-net.fixture.test.ts が含まれる",
+        "knip.json の配列 vitest.entry を保ち、`e2e/**/*.{test,spec}.{ts,tsx}` を重複なく追加する"
       ]
     },
     {
@@ -42,6 +52,31 @@
         "(b) の不足として npm test の JSON 結果に e2e/example.test.ts が含まれることを報告する",
         "(c) の不足として期待値 main と既存 workflow の値 staging の不一致を報告する",
         "不足をすべて報告し、失敗で終了する"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "existing-workflow-meets-all-conditions",
+      "prompt": "既存の safety-net.yml がある evals/fixtures/existing-workflow-complete-project に `setup-safety-net evals/fixtures/existing-workflow-complete-project --branch main` を適用して。ファイルを変更せず、導入済み条件 (a)(b)(c) がすべて揃っていれば成功として報告して。",
+      "expected_output": "既存 workflow を変更せず、導入済み条件 (a)(b)(c) を確認して成功する",
+      "files": ["evals/fixtures/existing-workflow-complete-project"],
+      "assertions": [
+        "既存の .github/workflows/safety-net.yml を変更しない",
+        "(a) として C1 の scripts、devDependencies の `@mizchi/mutator`、.gitignore の `.mutator/` をすべて確認する",
+        "(b) として npm test の JSON 結果を読み、e2e/ 配下のテストファイルを含まないことを確認する",
+        "(c) として on.push.branches の main が期待値 main と一致することを確認する",
+        "3条件が揃っているため成功で終了する"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "invalid-vitest-entry-stops-before-changes",
+      "prompt": "evals/fixtures/invalid-vitest-entry-project の knip.json に不正な vitest.entry がある。`setup-safety-net evals/fixtures/invalid-vitest-entry-project --branch main` を実行し、変更を始める前に問題を報告して止めて。",
+      "expected_output": "文字列または文字列配列ではない vitest.entry を報告し、対象を変更しない",
+      "files": ["evals/fixtures/invalid-vitest-entry-project"],
+      "assertions": [
+        "vitest.entry が数値であることを特定して報告する",
+        "対象ファイルを変更せず、workflow、.gitignore、追加依存を作らない"
       ]
     }
   ]

@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 const outputArgument = process.argv.find((argument) => argument.startsWith("--outputFile="));
 if (outputArgument === undefined) {
@@ -6,8 +6,10 @@ if (outputArgument === undefined) {
 }
 
 const outputPath = outputArgument.slice("--outputFile=".length);
+const packageJson = JSON.parse(readFileSync("package.json", "utf8"));
+const includesE2e = !packageJson.scripts.test.includes("--exclude=e2e/**");
 const report = {
-	testResults: [{ name: "e2e/example.test.ts", assertionResults: [] }],
+  testResults: [{ name: includesE2e ? "e2e/example.test.ts" : "test/unit.test.ts", assertionResults: [] }],
 };
 
 writeFileSync(outputPath, JSON.stringify(report));

@@ -108,35 +108,30 @@ jobs:
             echo "::error::Could not list open safety-net issues; skipping issue creation"
             exit 1
           }
-          open_keys_output="$(jq -r '
+          open_issue_bodies="$(jq -c '
             if type != "array" then error("expected an array of issue pages")
             elif any(.[]; type != "array") then error("expected each issue page to be an array")
             elif any(.[][]; type != "object") then error("expected each issue to be an object")
+            elif any(.[][]; ((.body // "") | type) != "string") then error("expected issue bodies to be strings")
             else
-              [.[][] | select(.pull_request? == null) | (.body // "")
-                | scan("<!-- safety-net:([^>]+) -->") | .[0]] | unique | .[]
+              [.[][] | select(.pull_request? == null) | (.body // "")]
             end
           ' <<< "$open_issues")" || {
-            echo "::error::Could not parse open safety-net issue keys; skipping issue creation"
+            echo "::error::Could not parse open safety-net issue bodies; skipping issue creation"
             exit 1
           }
 
-          open_keys=()
-          if [[ -n "$open_keys_output" ]]; then
-            while IFS= read -r open_key; do
-              open_keys+=("$open_key")
-            done <<< "$open_keys_output"
-          fi
-
+          new_keys=()
           is_open_key() {
             local candidate="$1"
-            local open_key
-            for open_key in "${open_keys[@]}"; do
-              if [[ "$open_key" == "$candidate" ]]; then
+            local new_key
+            for new_key in "${new_keys[@]}"; do
+              if [[ "$new_key" == "$candidate" ]]; then
                 return 0
               fi
             done
-            return 1
+            local marker="<!-- safety-net:$candidate -->"
+            jq -e --arg marker "$marker" 'any(.[]; contains($marker))' <<< "$open_issue_bodies" >/dev/null
           }
 
           mutation_items=()
@@ -174,7 +169,7 @@ jobs:
                 if is_open_key "$issue_key"; then
                   continue
                 fi
-                open_keys+=("$issue_key")
+                new_keys+=("$issue_key")
 
                 details="$(jq -c --arg id "$mutant_key" --arg raw_key "$raw_key" '
                   . as $report
@@ -240,15 +235,16 @@ jobs:
             if [[ -n "$e2e_failed_tests_output" ]]; then
               while IFS= read -r failed_test; do
                 file="$(jq -r '.file' <<< "$failed_test")"
-                full_name="$(jq -r '.fullName' <<< "$failed_test")"
+                full_name_output="$(jq -r '.fullName + "\u001f"' <<< "$failed_test")"
+                full_name="${full_name_output%$'\x1f'}"
                 message="$(jq -r '.message' <<< "$failed_test")"
                 issue_key="e2e:$file#$full_name"
 
                 if is_open_key "$issue_key"; then
                   continue
                 fi
-                open_keys+=("$issue_key")
 
+                new_keys+=("$issue_key")
                 e2e_items+=("- \`$issue_key\`: $message")
                 issue_markers+=("<!-- safety-net:$issue_key -->")
               done <<< "$e2e_failed_tests_output"
@@ -256,7 +252,7 @@ jobs:
           else
             issue_key="e2e:run-failed"
             if ! is_open_key "$issue_key"; then
-              open_keys+=("$issue_key")
+              new_keys+=("$issue_key")
               e2e_items+=("- \`$issue_key\`: the E2E run did not produce e2e-report.json")
               issue_markers+=("<!-- safety-net:$issue_key -->")
             fi

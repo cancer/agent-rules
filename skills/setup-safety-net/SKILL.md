@@ -18,7 +18,7 @@ JS/TS + Vitest のプロジェクトに、統合先ブランチへの push で�
 - `package.json` を JSON として読み取る。解析できなければ、何も変更せず終了する。
 - `.github/workflows/safety-net.yml` が既にある場合は、その存在を記録する。手順1で起動ブランチを決めた後、手順2〜7の変更をせず、手順8の導入済み条件 (a)(b)(c) だけを確認する。条件を満たせば成功、欠けていれば項目を報告して失敗で終了する。この場合は `scripts.test` / `scripts.coverage` の事前確認と `knip.json` の解析をせず、手順8で不足として報告する。
 - 新規導入の場合、`scripts.test` または `scripts.coverage` がなければ、何も変更せず終了する。どちらも C1 の前提である。
-- 新規導入で `knip.json` がある場合は JSON として読む。解析できなければ変更前に終了する。`vitest.entry` が存在する場合だけ、その値が配列または文字列であることを先に確かめる。entry が無ければ変更しない。
+- 新規導入で `knip.json` がある場合は JSON として読む。解析できなければ変更前に終了する。`vitest.entry` が無ければ変更しない。ある場合は、値が文字列または文字列だけを含む配列かを変更前に確かめる。それ以外（`null`、数値、真偽値、オブジェクト、または文字列以外を含む配列）なら、対象を変更せず、`knip.json` のパスと `vitest.entry` の値を報告して終了する。
 
 ### 1. 起動ブランチを決める
 
@@ -53,7 +53,7 @@ scripts.mutation = mutator --reporter json --reporter text
 
 ### 5. knip の entry を更新する
 
-`knip.json` に `vitest.entry` があり、手順0で配列または文字列として読み取れた場合は、必ず `e2e/**/*.{test,spec}.{ts,tsx}` を重複なく追加する。文字列の場合は1要素の配列として扱う。`vitest.entry` がない場合だけ変更しない。
+`knip.json` に `vitest.entry` がある場合は、手順0で確認した文字列を1要素の配列にし、文字列配列はそのまま使って `e2e/**/*.{test,spec}.{ts,tsx}` を重複なく追加する。文字列配列以外の値は手順0で変更前に報告して終了している。`vitest.entry` がない場合だけ変更しない。
 
 ### 6. workflow を置く
 
