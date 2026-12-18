@@ -4,9 +4,9 @@
     {
       "id": 0,
       "name": "lib-vitest-project",
-      "prompt": "既存の lib 系 TypeScript プロジェクト <DIR> にセーフティネットを設定して。",
+      "prompt": "既存の lib 系 TypeScript プロジェクト evals/fixtures/lib-vitest-project に `setup-safety-net evals/fixtures/lib-vitest-project --branch main` を適用して。",
       "expected_output": "C1 の npm scripts と safety-net workflow が追加される",
-      "files": [],
+      "files": ["evals/fixtures/lib-vitest-project"],
       "assertions": [
         "scripts.test:e2e が `vitest run --dir e2e --passWithNoTests` である",
         "scripts.mutation が `mutator --reporter json --reporter text` である",
@@ -18,9 +18,9 @@
     {
       "id": 1,
       "name": "workers-vitest-project",
-      "prompt": "既存の Cloudflare Workers TypeScript プロジェクト <DIR> にセーフティネットを設定して。",
+      "prompt": "既存の Cloudflare Workers TypeScript プロジェクト evals/fixtures/workers-vitest-project に `setup-safety-net evals/fixtures/workers-vitest-project --branch main` を適用して。",
       "expected_output": "C1 の npm scripts と safety-net workflow が追加される",
-      "files": [],
+      "files": ["evals/fixtures/workers-vitest-project"],
       "assertions": [
         "scripts.test:e2e が `vitest run --dir e2e --passWithNoTests` である",
         "scripts.mutation が `mutator --reporter json --reporter text` である",

@@ -15,9 +15,10 @@ JS/TS + Vitest のプロジェクトに、統合先ブランチへの push で�
 `<path>` があれば対象にし、省略時は現在の作業ディレクトリを使う。
 
 - `package.json` がない、または `devDependencies.vitest` がない場合は、何も変更せず終了する。
-- `scripts.test` または `scripts.coverage` がない場合も、何も変更せず終了する。どちらも C1 の前提である。
-- `.github/workflows/safety-net.yml` が既にある場合は、上書きせず何も変更せず終了する。
-- `knip.json` がある場合は JSON として読み、`vitest.entry` が配列または文字列であることを先に確かめる。解析できなければ変更前に終了する。
+- `package.json` を JSON として読み取る。解析できなければ、何も変更せず終了する。
+- `.github/workflows/safety-net.yml` が既にある場合は、その存在を記録する。手順1で起動ブランチを決めた後、手順2〜7の変更をせず、手順8の導入済み条件 (a)(b)(c) だけを確認する。条件を満たせば成功、欠けていれば項目を報告して失敗で終了する。この場合は `scripts.test` / `scripts.coverage` の事前確認と `knip.json` の解析をせず、手順8で不足として報告する。
+- 新規導入の場合、`scripts.test` または `scripts.coverage` がなければ、何も変更せず終了する。どちらも C1 の前提である。
+- 新規導入で `knip.json` がある場合は JSON として読む。解析できなければ変更前に終了する。`vitest.entry` が存在する場合だけ、その値が配列または文字列であることを先に確かめる。entry が無ければ変更しない。
 
 ### 1. 起動ブランチを決める
 
@@ -52,11 +53,11 @@ scripts.mutation = mutator --reporter json --reporter text
 
 ### 5. knip の entry を更新する
 
-`knip.json` に `vitest.entry` がある場合だけ、`e2e/**/*.{test,spec}.{ts,tsx}` を重複なく追加する。`vitest.entry` がない場合は変更しない。
+`knip.json` に `vitest.entry` があり、手順0で配列または文字列として読み取れた場合は、必ず `e2e/**/*.{test,spec}.{ts,tsx}` を重複なく追加する。文字列の場合は1要素の配列として扱う。`vitest.entry` がない場合だけ変更しない。
 
 ### 6. workflow を置く
 
-`assets/safety-net.yml` のブランチ部分にある `__SAFETY_NET_BRANCH__` を、手順1で決めたブランチ名に機械的に置き換え、`.github/workflows/safety-net.yml` に作成する。手順0で同名ファイルが見つかった場合は上書きせず停止する。
+`assets/safety-net.yml` のブランチ部分にある `__SAFETY_NET_BRANCH__` を、手順1で決めたブランチ名に機械的に置き換え、`.github/workflows/safety-net.yml` に作成する。同名ファイルが既にある場合は上書きしない。手順0でその存在を記録していた場合は手順2〜7を飛ばし、手順8の導入済み条件 (a)(b)(c) だけを確認する。同名ファイルが手順0の確認後にできていた場合も上書きせず、手順8で同じ条件を確認する。
 
 workflow は `test:e2e` の結果を保存した後、mutation の実行中だけ `e2e/` を一時退避し、ユニットテストで変異を検査する。E2E の失敗で mutation の baseline が失敗し、snapshot を保存できなくなることを防ぐ。
 
@@ -66,7 +67,17 @@ workflow は `test:e2e` の結果を保存した後、mutation の実行中だ�
 
 ### 8. 検証する
 
-まず `npm run format` を実行し、直後に `$?` を確認する。続いて次の scripts をこの順で1つずつ実行し、各 `$?` が 0 であることを確かめる。script が存在しない項目は飛ばす。
+次の導入済み条件 (a)(b)(c) をすべて確認する。不足が見つかっても途中で止めず、3条件すべての確認後に不足項目を列挙して失敗で終了する。
+
+(a) C1 の設定を確認する。`package.json` では `scripts.test` と `scripts.coverage` の末尾が `--exclude=e2e/**`、`scripts.test:e2e` が `vitest run --dir e2e --passWithNoTests`、`scripts.mutation` が `mutator --reporter json --reporter text` であり、`devDependencies` に `@mizchi/mutator` があることを確認する。`.gitignore` に `.mutator/` の行があることも確認する。それぞれを個別に報告できるよう、不足項目を記録する。
+
+(b) `npm test -- --reporter=json --outputFile=<一時ファイル>` を実行する。コマンドが成功し、JSON レポートを読み取れ、各 `testResults[]` に `name` または `file` があり、`e2e/` 配下のパスが1つもないことを確認する。実行失敗、JSON の欠落・解析失敗、パスの欠落、E2E ファイルが含まれる場合は、それぞれを不足項目として記録する。一時ファイルは確認後に削除する。
+
+(c) `.github/workflows/safety-net.yml` の `on.push.branches` を読み、手順1で決めたブランチ名だけが設定されていることを確認する。取得できない、または一致しない場合は不足項目として記録する。
+
+不足項目があれば、項目名と実際に確認できた内容を報告して終了する。同名 workflow が手順0または手順6で見つかった場合は、(a)(b)(c) がそろった時点で手順9の報告に進む。以下の追加検証は実行しない。
+
+新規に workflow を作成した場合は、続けて `npm run format` を実行し、直後に `$?` を確認する。次の scripts をこの順で1つずつ実行し、各 `$?` が 0 であることを確かめる。script が存在しない項目は飛ばす。
 
 ```text
 lint
@@ -82,4 +93,4 @@ mutation
 
 ### 9. 結果を報告する
 
-起動ブランチと根拠、変更したファイル、各検証コマンドの終了結果を報告する。workflow の実行は push 後まで未検証であることを明記する。
+起動ブランチと根拠、変更したファイル、導入済み条件 (a)(b)(c) と追加検証コマンドの結果を報告する。workflow の実行は push 後まで未検証であることを明記する。

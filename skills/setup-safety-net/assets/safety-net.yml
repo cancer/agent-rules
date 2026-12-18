@@ -103,16 +103,25 @@ jobs:
 
           gh label create safety-net --force --color 7C3AED --description "E2E or mutation testing found a quality gap"
 
+          open_issues="$(gh issue list --label safety-net --state open --json body --limit 1000)" || {
+            echo "::error::Could not list open safety-net issues; skipping issue creation"
+            exit 1
+          }
+          open_keys_output="$(jq -r '
+            if type != "array" then error("expected an array of issues") else
+              [.[] | (.body // "") | scan("<!-- safety-net:([^>]+) -->") | .[0]] | unique | .[]
+            end
+          ' <<< "$open_issues")" || {
+            echo "::error::Could not parse open safety-net issue keys; skipping issue creation"
+            exit 1
+          }
+
           open_keys=()
-          while IFS= read -r open_key; do
-            open_keys+=("$open_key")
-          done < <(
-            gh issue list --label safety-net --state open --json body --limit 1000 \
-              | jq -r '.[].body // ""' \
-              | grep -oE '<!-- safety-net:[^>]+ -->' \
-              | sed -E 's/^<!-- safety-net:(.*) -->$/\1/' \
-              | sort -u
-          )
+          if [[ -n "$open_keys_output" ]]; then
+            while IFS= read -r open_key; do
+              open_keys+=("$open_key")
+            done <<< "$open_keys_output"
+          fi
 
           is_open_key() {
             local candidate="$1"
