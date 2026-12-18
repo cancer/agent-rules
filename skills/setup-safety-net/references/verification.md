@@ -1,6 +1,6 @@
 # 検証記録
 
-- 実測日: 2026-12-17（p13〜p17）、2026-12-18（F〜H）
+- 実測日: 2026-12-17（p13〜p17）、2026-12-18（F〜I）
 - PoC リポジトリ: https://github.com/cancer/safety-net-poc
 - mutator: `@mizchi/mutator` 0.5.9
 - vitest: 5.1.2
