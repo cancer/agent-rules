@@ -1,0 +1,7 @@
+{
+  "vitest": {
+    "entry": {
+      "glob": "test/**/*.test.ts"
+    }
+  }
+}

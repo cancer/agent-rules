@@ -1,0 +1,15 @@
+{
+  "name": "branch-missing",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node report-tests.mjs --exclude=e2e/**",
+    "coverage": "node report-tests.mjs --coverage --exclude=e2e/**",
+    "test:e2e": "vitest run --dir e2e --passWithNoTests",
+    "mutation": "mutator --reporter json --reporter text"
+  },
+  "devDependencies": {
+    "@mizchi/mutator": "0.5.8",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "test-results-object",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node report-test-results-shape.mjs object --exclude=e2e/**",
+    "coverage": "node report-test-results-shape.mjs object --coverage --exclude=e2e/**",
+    "test:e2e": "vitest run --dir e2e --passWithNoTests",
+    "mutation": "mutator --reporter json --reporter text"
+  },
+  "devDependencies": {
+    "@mizchi/mutator": "0.5.8",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "findings": [
+    {
+      "key": "src/route.ts:12:conditional"
+    }
+  ]
+}

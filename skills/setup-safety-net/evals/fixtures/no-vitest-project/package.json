@@ -1,0 +1,14 @@
+{
+  "name": "no-vitest-project",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "coverage": "node --test"
+  },
+  "devDependencies": {
+    "typescript": "5.8.3"
+  },
+  "dependencies": {
+    "vitest": "5.1.2"
+  }
+}

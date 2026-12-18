@@ -1,0 +1,11 @@
+{
+  "name": "missing-test-script",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "coverage": "vitest run --coverage --passWithNoTests"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
+  }
+}

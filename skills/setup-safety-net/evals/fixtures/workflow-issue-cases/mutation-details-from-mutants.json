@@ -1,0 +1,25 @@
+{
+  "files": {
+    "src/fallback.ts": {
+      "mutants": [
+        {
+          "id": "src/fallback.ts:7:binary",
+          "location": {
+            "start": {
+              "line": 7
+            }
+          },
+          "mutatorName": "BinaryExpression",
+          "replacement": "false"
+        }
+      ]
+    }
+  },
+  "findings": [
+    {
+      "kind": "detectionRegression",
+      "key": "src/fallback.ts:7:binary",
+      "gap": "test did not detect the mutant"
+    }
+  ]
+}
