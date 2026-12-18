@@ -69,13 +69,13 @@ issue 一覧の取得・解析、`mutation.json` または `e2e-report.json` の
 
 ### 8. 検証する
 
-次の導入済み条件 (a)(b)(c) をすべて確認する。不足が見つかっても途中で止めず、3条件すべての確認後に不足項目を列挙して失敗で終了する。
+新規 workflow の作成後も、既存 workflow がある場合も、次の導入済み条件 (a)(b)(c) をすべて確認する。不足が見つかっても途中で止めず、3条件すべての確認後に不足項目を列挙して失敗で終了する。
 
 (a) C1 の設定を確認する。`package.json` では `scripts.test` と `scripts.coverage` の末尾が `--exclude=e2e/**`、`scripts.test:e2e` が `vitest run --dir e2e --passWithNoTests`、`scripts.mutation` が `mutator --reporter json --reporter text` であり、`devDependencies` に `@mizchi/mutator` があることを確認する。`.gitignore` に `.mutator/` の行があることも確認する。それぞれを個別に報告できるよう、不足項目を記録する。
 
-(b) `npm test -- --reporter=json --outputFile=<一時ファイル>` を実行する。コマンドが成功し、JSON レポートを読み取れ、各 `testResults[]` に `name` または `file` があり、`e2e/` 配下のパスが1つもないことを確認する。実行失敗、JSON の欠落・解析失敗、パスの欠落、E2E ファイルが含まれる場合は、それぞれを不足項目として記録する。一時ファイルは確認後に削除する。
+(b) `npm test -- --reporter=json --outputFile=<一時ファイル>` を実行する。コマンドが成功し、JSON レポートを読み取れ、トップレベルの `testResults` が配列であることを確認する。配列の各要素は object で、`name` または `file` に空でない文字列があり、`e2e/` 配下のパスが1つもないことも確認する。実行失敗、JSON の欠落・解析失敗、`testResults` の欠落または配列以外の値、パスの欠落、E2E ファイルが含まれる場合は、それぞれを不足項目として記録する。一時ファイルは確認後に削除する。
 
-(c) `.github/workflows/safety-net.yml` の `on.push.branches` を読み、手順1で決めたブランチ名だけが設定されていることを確認する。取得できない、または一致しない場合は不足項目として記録する。
+(c) `.github/workflows/safety-net.yml` の `on.push.branches` を読み、手順1で決めたブランチだけを含む1要素の配列であることを確認する。workflow を読み取れない、`on.push.branches` が欠落または配列以外、複数ブランチが設定されている、または手順1のブランチと一致しない場合は、それぞれを不足項目として記録する。
 
 不足項目があれば、項目名と実際に確認できた内容を報告して終了する。同名 workflow が手順0または手順6で見つかった場合は、(a)(b)(c) がそろった時点で手順9の報告に進む。以下の追加検証は実行しない。
 

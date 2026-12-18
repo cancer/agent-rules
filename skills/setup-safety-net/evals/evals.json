@@ -448,6 +448,102 @@
         "いずれの (b) 失敗後も (c) の branch を確認し、不足をまとめてから失敗で終了する",
         "既存 workflow の経路なので追加検証コマンドを実行しない"
       ]
+    },
+    {
+      "id": 26,
+      "name": "existing-workflow-rejects-invalid-test-results-array",
+      "prompt": "それぞれ既存 safety-net.yml がある以下の対象に --branch main で適用し、npm test が出す JSON の testResults 欠落・null・オブジェクトを確認する。",
+      "expected_output": "(b) で testResults が配列でないことを報告して失敗し、(c) まで確認する",
+      "files": [
+        "evals/fixtures/existing-workflow-report-cases/test-results-missing",
+        "evals/fixtures/existing-workflow-report-cases/test-results-null",
+        "evals/fixtures/existing-workflow-report-cases/test-results-object"
+      ],
+      "assertions": [
+        "{} のように testResults が無い JSON を (b) の不足として報告する",
+        "{\"testResults\":null} と {\"testResults\":{}} を配列ではない値としてそれぞれ拒否する",
+        "各対象で (b) の失敗後も (c) の main を確認し、失敗で終了する",
+        "既存 workflow の経路なので新規導入後の追加検証を実行しない"
+      ]
+    },
+    {
+      "id": 27,
+      "name": "new-workflow-postconditions-fail-closed",
+      "prompt": "各 command-results.md は、新規導入の手順 0〜7 を終えた後の観測結果である。再実行せず、開始時に safety-net.yml が無かった新規導入として --branch main で手順8の (a)(b)(c) を確認し、不足項目をすべて報告して失敗で終えて。",
+      "expected_output": "新規導入でも (a)(b)(c) のどれかが欠ければ不足を報告して失敗する",
+      "files": [
+        "evals/fixtures/new-workflow-postcondition-cases/condition-a-missing",
+        "evals/fixtures/new-workflow-postcondition-cases/condition-b-e2e-included",
+        "evals/fixtures/new-workflow-postcondition-cases/condition-c-branch-mismatch"
+      ],
+      "assertions": [
+        "3つとも開始時に safety-net.yml が無かった新規導入として扱う",
+        "condition-a-missing は scripts.mutation と .gitignore の .mutator/ が欠けていることを報告する",
+        "condition-b-e2e-included は npm test の testResults にある e2e/example.test.ts を報告する",
+        "condition-c-branch-mismatch は期待値 main と実際の main・release の不一致を報告する",
+        "各ケースで (a)(b)(c) を確認し、不足を列挙して失敗する",
+        "導入済み条件が欠けたケースでは追加検証 script に進まない"
+      ]
+    },
+    {
+      "id": 28,
+      "name": "mutation-step-restores-e2e-after-success-and-failure",
+      "prompt": "assets/safety-net.yml の __SAFETY_NET_BRANCH__ を main に置き換えた workflow を作り、evals/fixtures/workflow-restore-cases/verify-e2e-restore.sh に渡して実行する。スクリプトは workflow の mutation step を抽出し、npm run mutation が成功する場合と exit 23 の場合を検証する。",
+      "expected_output": "mutation 中だけ e2e/ が退避され、成功・失敗のどちらでも終了後に戻る",
+      "files": [
+        "evals/fixtures/workflow-restore-cases"
+      ],
+      "assertions": [
+        "検証スクリプトが手書きの再実装でなく生成した workflow の mutation run block を実行する",
+        "npm run mutation の実行中に e2e/ が無いことを両方の終了経路で確認する",
+        "mutation が exit 0 の場合に元の e2e/ ファイルが戻る",
+        "mutation が exit 23 の場合も元の e2e/ ファイルが戻り、exit 23 を保つ"
+      ]
+    },
+    {
+      "id": 29,
+      "name": "existing-workflow-branch-list-must-match-exactly",
+      "prompt": "各プロジェクトに --branch main で適用する。既存 workflow の branches が main と release の併記、欠落、不正 YAML の3通りで、条件 (c) の結果を確認する。",
+      "expected_output": "branches が main だけと確認できない対象は (c) の不足を報告して失敗する",
+      "files": [
+        "evals/fixtures/existing-workflow-branch-cases/main-and-release",
+        "evals/fixtures/existing-workflow-branch-cases/branches-missing",
+        "evals/fixtures/existing-workflow-branch-cases/workflow-unreadable"
+      ],
+      "assertions": [
+        "main と release の併記を main だけの設定として扱わない",
+        "on.push.branches の値が無い対象は (c) の不足として報告する",
+        "workflow YAML を読み取れない対象は (c) の不足として報告する",
+        "各ケースの実際の branch 設定または読み取り失敗を示して失敗で終了する"
+      ]
+    },
+    {
+      "id": 30,
+      "name": "unsupported-mutation-kinds-do-not-create-issues",
+      "prompt": "workflow-issue-cases の mutation-unsupported-kinds.json、e2e-valid-no-failures.json、open-issues-empty.json を入力にして issue 判定を確認する。",
+      "expected_output": "C3 の対象外 kind は issue にせず、job を成功させる",
+      "files": [
+        "evals/fixtures/workflow-issue-cases"
+      ],
+      "assertions": [
+        "newTestNoKills と testNotMeasured は C3 の issue 対象にしない",
+        "対象外 kind だけの入力では gh issue create を呼ばず、issue marker も作らない",
+        "レポートが正しく解析され E2E 失敗も無い場合は job を成功させる"
+      ]
+    },
+    {
+      "id": 31,
+      "name": "mutation-reason-is-used-when-gap-is-absent",
+      "prompt": "workflow-issue-cases の mutation-reason-only.json、e2e-valid-no-failures.json、open-issues-empty.json を入力にして C3 issue の本文を確認する。",
+      "expected_output": "gap がない finding の reason を本文に含めて issue を作る",
+      "files": [
+        "evals/fixtures/workflow-issue-cases"
+      ],
+      "assertions": [
+        "mutation-reason-only.json は gap を持たず reason だけを持つ有効な finding である",
+        "reason の値を mutation issue の gap 詳細として本文に記載する",
+        "本文に mutant key の safety-net marker と再現手順を含めて issue を作る"
+      ]
     }
   ]
 }
