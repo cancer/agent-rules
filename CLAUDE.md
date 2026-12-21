@@ -51,7 +51,8 @@
 
 ## 出力
 
-- 出力は `/humanizer-ja` を通すことを必須とする
+- 報告書の形で出すものは報告書スキル `/write-report` を通す（スキルが humanizer-ja などのスキルで書くか、Gemini（agy 経由）に書かせるかを選ぶ）
+- [archify explainer: proactive]
 
 # 外部リポジトリ参照時のルール
 
