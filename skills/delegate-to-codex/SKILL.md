@@ -83,9 +83,11 @@ codex --model gpt-6-luna -c model_reasoning_effort=<推論量> -c service_tier=p
 <依頼ファイルの絶対パス> を読み、その指示に従って作業してください。
 ```
 
+どちらの経路でも、送信直前に `date +%s` で epoch 秒を取って控える。この秒数を wait_turn.py の `--since` に使う。
+
 ネイティブの待機機能があれば `submit_wait(pane_id, name, line, timeout_ms)` で送って待つ。戻り値が `idle` なら報告の回収へ、`blocked` なら「承認を求められたとき」へ進む。`timeout` なら `read(pane_id, visible)` で状態を確認し、状況を呼び出し側へ返す。
 
-`submit_wait` が無い場合は、送信直前に `date +%s` で epoch 秒を取り、`send(pane_id, line)` と `key(pane_id, enter)` で発注する。その秒数を `--since` に、依頼ファイルの絶対パスを `--order` に指定して `scripts/wait_turn.py` を `run_in_background: true` で実行する。待っている間に同じ作業ツリーを触らない。**書き込みを伴う委任を同じ作業ツリーで並列に走らせない。** ペインを分けても作業ツリーは共有される。`-s read-only` の調査委任どうしは同じツリーで並走してよい。
+`submit_wait` が無い場合は、`send(pane_id, line)` と `key(pane_id, enter)` で発注する。控えた秒数を `--since` に、依頼ファイルの絶対パスを `--order` に指定して `scripts/wait_turn.py` を `run_in_background: true` で実行する。待っている間に同じ作業ツリーを触らない。**書き込みを伴う委任を同じ作業ツリーで並列に走らせない。** ペインを分けても作業ツリーは共有される。`-s read-only` の調査委任どうしは同じツリーで並走してよい。
 
 wait_turn.py が返す `result` で分岐する。
 
