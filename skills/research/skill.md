@@ -19,11 +19,12 @@ user-invocable: false
 1. `mcp__context7__resolve-library-id` でライブラリIDを特定
 2. `mcp__context7__query-docs` でドキュメントを取得
 
-### 3. Web検索（gemini-cli）
-上記でカバーされない一般的な調べ物には、Bashで `gemini` コマンドを直接実行する：
+### 3. Web検索（agy）
+Bash で agy を print モードで実行する。
 ```bash
-echo "検索クエリや質問" | gemini -m gemini-2.5-flash
+agy --print-timeout 120s -p='Web検索して、出典URLを添えて答えて: <検索クエリや質問>'
 ```
+プロンプトに `'` を含むときは `'\''` でエスケープする。
 
 ## 注意事項
 - 複数の情報源を組み合わせて調査する場合は並列実行を活用
