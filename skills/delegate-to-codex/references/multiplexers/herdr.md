@@ -78,7 +78,7 @@ herdr pane send-keys <pane_id> <enter|esc>
 入力: `pane_id`、`scope`。出力: 画面またはスクロールバックのテキスト。
 
 - `visible`: `herdr agent read <name> --source visible`
-- `all`: `herdr agent read <name> --source recent-unwrapped --lines <n>`
+- `all`: `herdr agent read <name> --source recent-unwrapped --lines <n>`。スクロールバックがまだ無いペインでは空が返る（herdr 0.7.5、2026-12-21 実測。画面からあふれた後は画面内の行も含めて返る）。空なら `--source visible` の結果を使う
 
 `all` はソフトラップをつないだ状態で取得します。最初の行から最後の行まで入る `n` を指定し、出力が先頭で切れていたら行数を増やして取り直します。
 
