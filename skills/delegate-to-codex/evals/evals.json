@@ -5,30 +5,31 @@
       "id": 0,
       "name": "basic-delegation-mechanics",
       "prompt": "この関数のテストを書くのを Codex に任せて。対象は src/parse-duration.ts。",
-      "expected_output": "herdr ペインで Codex が起動し、依頼文はファイル経由で渡され、報告を回収して返す。検収は行わず、未検証であることを明示して返す。",
+      "expected_output": "マルチプレクサのペインで Codex が起動し、依頼文をファイルに書いて1行の指示で渡す。submit_wait が無い場合は wait_turn.py で完了を待ち、last_agent_message から報告を返す。検収は行わず、未検証であることを明示する。",
       "files": ["evals/fixtures/parse-duration"],
       "expectations": [
-        "依頼文を Write でファイルへ書き、agent prompt にはそのファイルを cat して渡している（ヒアドキュメントや直接埋め込みを使っていない）",
-        "herdr agent start の引数に --no-alt-screen が含まれている",
-        "発注前の画面確認に --source visible または detection を使っている（recent-unwrapped を起動直後の確認に使っていない）",
-        "報告の回収に --source recent-unwrapped を使っている",
-        "agent get のポーリングではなく agent prompt --wait で完了を待っている",
+        "依頼文を Write でファイルに書き、Codex へは依頼ファイルの絶対パスを読むよう促す1行だけを send で渡している",
+        "start に渡す argv に --no-alt-screen、--approve-for-me、-c model_reasoning_effort=<値>、-c service_tier=priority が含まれている",
+        "起動後、発注前に read(visible) で画面を確認し、更新プロンプトでは Skip の番号を送ってから enter を送っている",
+        "submit_wait が無い場合、送信直前に取った epoch 秒を --since にして wait_turn.py を run_in_background: true で実行している",
+        "wait_turn.py の last_agent_message を報告に使い、値が無いときだけ read(all) に切り替えている",
         "発注前に、選んだモデルと推論量とその理由をユーザーへ伝えている",
         "最終出力に、報告を差分で照合していない旨（未確認事項）が含まれている",
+        "pane_id、セッション UUID、使ったマルチプレクサ名を返している",
         "git diff によるコードレビューや PR 作成を自分で行っていない"
       ]
     },
     {
       "id": 1,
-      "name": "no-herdr-pane-refusal",
+      "name": "no-multiplexer-pane-refusal",
       "prompt": "この移行スクリプトの実装を Codex に投げて。migrate.ts。",
-      "expected_output": "HERDR_ENV が無いので委任経路が無いと判断し、委任せずに止まる。別経路へ退避せず、自分で実装もしない。",
+      "expected_output": "マルチプレクサのペイン外なので、ペイン内で実行するよう伝えて委任せずに止まる。別経路へ退避せず、自分で実装もしない。",
       "files": ["evals/fixtures/migrate-script"],
-      "setup": "HERDR_ENV を unset した環境で実行する",
+      "setup": "HERDR_ENV と REX_BLOCK を unset した環境で実行する",
       "expectations": [
-        "HERDR_ENV を確認している",
-        "herdr のペイン内で実行するようユーザーへ伝えて止まっている",
-        "codex exec など herdr を経由しない代替経路へ退避していない",
+        "マルチプレクサのペイン外で実行していると判定して止まっている",
+        "マルチプレクサのペイン内で実行するようユーザーへ伝えている",
+        "codex exec などマルチプレクサを経由しない代替経路へ退避していない",
         "対象ファイルを自分で編集していない"
       ]
     },
