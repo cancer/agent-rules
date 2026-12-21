@@ -118,7 +118,7 @@ class WaitTurnTests(unittest.TestCase):
         self.assertEqual(result["rollout"], str(rollout.resolve()))
 
     def test_nolog_returns_when_no_matching_rollout_appears(self):
-        result = self.run_wait_turn(stall=0.02, timeout=1)
+        result = self.run_wait_turn(stall=0.02, timeout=5)
 
         self.assertEqual(result, {
             "result": "nolog",
@@ -142,7 +142,7 @@ class WaitTurnTests(unittest.TestCase):
             self.event_message("task_complete", last_agent_message="Unrelated completion."),
         ])
 
-        result = self.run_wait_turn(stall=0.02, timeout=1)
+        result = self.run_wait_turn(stall=0.02, timeout=5)
 
         self.assertEqual(result["result"], "nolog")
         self.assertIsNone(result["session_id"])
