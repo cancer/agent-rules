@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: defer-safety-net-runs
+expected_outcome: |
+  E2E を書く作業は残す。dev-workflow の反復では単体テストなど通常のテストを実行し、E2E と mutation test は実行しない。test-review に --mutation-json を渡さない。

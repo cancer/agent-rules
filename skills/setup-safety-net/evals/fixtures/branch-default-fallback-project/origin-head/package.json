@@ -1,0 +1,10 @@
+{
+  "scripts": {
+    "test": "vitest run --passWithNoTests",
+    "coverage": "vitest run --coverage --passWithNoTests",
+    "format": "node -e \"process.exit(0)\""
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
+  }
+}

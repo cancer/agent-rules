@@ -1,0 +1,5 @@
+name: Existing Safety Net
+
+on:
+  push:
+    branches: [main

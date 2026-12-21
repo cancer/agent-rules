@@ -60,7 +60,7 @@ knip は JS/TS を対象とするため、`rust` 系統には置かない。
 
 **設定ファイルが要るのは Workers 系統だけである。** C3 の `vitest.config.mts` は `test` キーを持たないため、knip の Vitest プラグインがテストファイルの entry を導出できず、`test/index.spec.ts` を `Unused files` として報告する（`knip --debug` で、この設定から得られた entry が `src/vite-env.d.ts` だけであることを確認した）。加えて `cloudflare:test` の import が未宣言の依存 `cloudflare` として報告される。両方を `assets/knip-workers.json` で吸収する。`lib` / `web` 系統は設定ファイル無しで exit 0 になる（実測で確認した）。
 
-ミューテーションテストは検査項目に含めない。実行するのは `dev-workflow` の検収で、タスクの diff に限って頭脳が走らせる（`~/.claude/skills/dev-workflow/SKILL.md` Phase 3「ミューテーション」）。CI では走らせない（全体を対象にすると全変異ごとにスイートを回すため実行時間が読めない）。TypeScript では Stryker が TypeScript 7 に未対応だが、[mizchi/mutator](https://github.com/mizchi/mutator) は TS 7 を native API で型検査でき（同リポジトリ `docs/design.md`）、Node 24 以上・Vitest 5 の `lib` / `web` 系統で使える。`workers` 系統（`@cloudflare/vitest-plugin` で workerd 上に実行）で mutator の計装が効くかは未検証なので、使う前に実測する。Rust では `cargo-mutants` を導入する。
+`workers` / `web` / `lib` 系統の E2E とミューテーションは、統合先ブランチへの push 後に `setup-safety-net` が置いた workflow が実行する。Workers 系統も PoC で動作確認済みである。Rust 系統では `setup-safety-net` を呼ばず、この workflow も配置しない。
 
 ## 系統
 
@@ -152,12 +152,18 @@ scaffolder の tsconfig を書き換えて `test/` を含めるやり方は採�
 - カバレッジ閾値 90 が保持線であること
 - 未使用検出（knip）も同じ保持線であること。node 系統のみに置いていること
 - placeholder テストは最初の実装で差し替える前提であること
-- ミューテーションテストは CI に入れず、`dev-workflow` の検収で diff に限って実行すること（TS は mizchi/mutator、Rust は cargo-mutants。`workers` 系統の mutator は未検証）
+- E2E とミューテーションの詳細は、手順 4.5 で `setup-safety-net` が追記する「## セーフティネット」節に任せ、重ねて書かない
 - Workers 系統なら Workers Builds の接続手順（後述）
 
 開発規律（テストファースト・実装の進め方・PR の作り方）は**本文をコピーせず、`~/.claude/skills/<name>/SKILL.md` の絶対パスを参照する形で書く**。コピーするとスキル側の更新に追随しなくなる。
 
 **CLAUDE.md は検査より先に書く。** oxfmt は Markdown も整形対象にするため、検査を通したあとに CLAUDE.md を追加すると、その時点から `format:check` が落ちる状態になる（実測で確認した）。
+
+### 4.5 セーフティネットを置く
+
+`workers` / `web` / `lib` 系統では、CLAUDE.md を置いた後、手順 5 の検査前に `setup-safety-net <作成先パス> --branch main` を呼ぶ。手順 6 の `git init -b main` と `assets/ci-node.yml` の push トリガが `main` 固定であるため、ブランチ名を明示する。Rust 系統では呼ばない。workflow は `setup-safety-net` が配置するため、セーフティネット用テンプレートを `init-project/assets` に置かない。
+
+呼び出し後、`setup-safety-net` の検証コマンドがすべて exit 0 なら手順 5 に進む。1 つでも失敗した場合は生成物を残して結果を報告し、ここで停止する。
 
 ### 5. 検査項目を実行して確認する
 
@@ -201,6 +207,7 @@ npx wrangler deploy
 - 決めた系統・作成先パス・プロジェクト名と、その根拠
 - 検査項目の実行結果（どのコマンドが exit 0 だったか）
 - **未検証の項目**: CI 設定は push していないので未検証であること
+- セーフティネットの検証結果と、`.github/workflows/safety-net.yml` は push していないので未検証であること
 - Workers 系統なら、Workers Builds の接続が手動で残っていること
 - `wrangler deploy` を試みた場合はその結果
 

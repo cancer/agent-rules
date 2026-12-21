@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: generate-actions-workflow
+expected_outcome: |
+  JS/TS プロジェクトに、統合ブランチへの push で E2E と diff mutation を行う GitHub Actions workflow を生成する。前回の成功 run の snapshot を Artifacts から取得し、見つからなければ全件実行する。snapshot を Artifacts に保存し、E2E の失敗または report JSON の findings があれば safety-net ラベルの issue を作る。
+context:
+  scaffold_script: place-files.sh

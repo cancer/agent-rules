@@ -1,0 +1,12 @@
+{
+  "findings": [
+    {
+      "kind": "newTestNoKills",
+      "key": "src/route.ts:12:conditional"
+    },
+    {
+      "kind": "testNotMeasured",
+      "key": "src/route.ts:18:string"
+    }
+  ]
+}

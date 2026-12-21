@@ -1,0 +1,6 @@
+name: Existing safety net
+
+on:
+  push:
+    branches:
+      - staging

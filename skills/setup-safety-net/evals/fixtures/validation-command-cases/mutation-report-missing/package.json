@@ -1,0 +1,19 @@
+{
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "vitest": "5.1.2"
+  },
+  "name": "mutation-report-missing",
+  "scripts": {
+    "test": "vitest run --passWithNoTests",
+    "coverage": "vitest run --coverage --passWithNoTests",
+    "format": "node ok.mjs",
+    "lint": "node ok.mjs",
+    "format:check": "node ok.mjs",
+    "typecheck": "node ok.mjs",
+    "knip": "node ok.mjs",
+    "test:e2e": "node ok.mjs",
+    "mutation": "node mutation-no-report.mjs"
+  }
+}

@@ -1,0 +1,8 @@
+[
+  [
+    {
+      "number": 1,
+      "body": "Existing keys:\n<!-- safety-net:mutant:src/route.ts:12:conditional -->\n<!-- safety-net:e2e:e2e/route.test.ts#request > query routing -->"
+    }
+  ]
+]

@@ -1,0 +1,13 @@
+{
+  "testResults": [
+    {
+      "name": "e2e/route.test.ts",
+      "assertionResults": [
+        {
+          "status": "failed",
+          "failureMessages": ["Expected a response"]
+        }
+      ]
+    }
+  ]
+}

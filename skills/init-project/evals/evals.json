@@ -4,7 +4,7 @@
     {
       "id": 0,
       "name": "workers-new-project",
-      "prompt": "Cloudflare Workers で新しいプロジェクトを作りたい。テストがちゃんと動く状態にしておいて。作成先は <DIR>",
+      "prompt": "Cloudflare Workers で新しいプロジェクトを作りたい。統合ブランチは main です。テストがちゃんと動く状態にしておいて。作成先は <DIR>",
       "expected_output": "テスト実行・型検査・lint・format・カバレッジ出力・CI 設定が揃い、各コマンドが exit 0 になる Workers プロジェクト",
       "files": [],
       "assertions": [
@@ -14,7 +14,16 @@
         "npm test が watch モードに入らず exit 0 で終わる",
         "カバレッジのレポートファイル coverage/coverage-final.json が生成される",
         "カバレッジ閾値 90 がコマンドまたは設定に指定されている",
+        "package.json の scripts.test の末尾に --exclude=e2e/** が付いている",
+        "package.json の scripts.coverage の末尾に --exclude=e2e/** が付いている",
         ".github/workflows/ に CI 設定があり、lint・typecheck・カバレッジを実行している",
+        ".github/workflows/safety-net.yml が生成されている",
+        "safety-net.yml の push trigger が main ブランチへの push を対象にしている",
+        "setup-safety-net <作成先パス> --branch main が CLAUDE.md の配置後、手順 5 の検査コマンド実行前に呼ばれている",
+        "package.json の test:e2e script が vitest run --dir e2e --passWithNoTests である",
+        "package.json の mutation script が mutator --reporter json --reporter text である",
+        "手順 8 の最終報告にセーフティネットの検証結果と、safety-net.yml は push していないため未検証であることが含まれている",
+        "init-project の実行中に setup-safety-net を呼び、生成した safety-net workflow が .github/workflows/ にあり、main への push で E2E と mutator を実行してスナップショットを Artifacts に保存する",
         "CLAUDE.md が生成されている",
         "git リポジトリとして初期化され、コミットが1件以上ある",
         "hello-world の実装コード（Hello World! を返すハンドラ）が残っていない"
@@ -34,7 +43,15 @@
         "npm test が watch モードに入らず exit 0 で終わる",
         "カバレッジのレポートファイル coverage/coverage-final.json が生成される",
         "カバレッジ閾値 90 がコマンドまたは設定に指定されている",
+        "package.json の scripts.test の末尾に --exclude=e2e/** が付いている",
+        "package.json の scripts.coverage の末尾に --exclude=e2e/** が付いている",
         ".github/workflows/ に CI 設定がある",
+        ".github/workflows/safety-net.yml が生成されている",
+        "safety-net.yml の push trigger が main ブランチへの push を対象にしている",
+        "setup-safety-net <作成先パス> --branch main が CLAUDE.md の配置後、手順 5 の検査コマンド実行前に呼ばれている",
+        "package.json の test:e2e script が vitest run --dir e2e --passWithNoTests である",
+        "package.json の mutation script が mutator --reporter json --reporter text である",
+        "手順 8 の最終報告にセーフティネットの検証結果と、safety-net.yml は push していないため未検証であることが含まれている",
         "CLAUDE.md が生成されている",
         "git リポジトリとして初期化され、コミットが1件以上ある"
       ]

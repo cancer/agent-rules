@@ -29,9 +29,9 @@
 
 ## テストの評価
 
-カバレッジ・実行結果・ミューテーションのレポートを使ったテストのレビューは `~/.claude/skills/test-review/SKILL.md` の手順で行う。`npm run coverage` が出す `coverage/coverage-final.json` をそのまま `--coverage-json` に渡せる。
+テストレポートを使ったレビューは `~/.claude/skills/test-review/SKILL.md` の手順で行う。`npm run coverage` が出す `coverage/coverage-final.json` をそのまま `--coverage-json` に渡せる。
 
-ミューテーションテストは **CI に入れていない**。全体を対象にすると実行時間が読めないためである。`~/.claude/skills/dev-workflow/SKILL.md` の検収で、タスクの diff に限って [mizchi/mutator](https://github.com/mizchi/mutator) を実行する（`npx mutator --since <base> --fail-on-survived --reporter json`。出力の `.mutator/report/mutation.json` を `--mutation-json` に渡せる）。Stryker は TypeScript 7 に未対応なので使わない。Workers 系統（workerd 上で実行）で mutator が動くかは未検証である。
+`workers` / `web` / `lib` 系統の E2E とミューテーションは、統合先ブランチへの push 後に `setup-safety-net` が置いた workflow が実行する。Workers 系統も PoC で動作確認済みである。Rust 系統ではこの workflow は配置されない。詳細は、`setup-safety-net` が追記する「## セーフティネット」節を参照する。
 
 ## placeholder テスト
 
