@@ -71,7 +71,7 @@
 - 会話から作業の依頼が固まってきたら、作業スキルを呼ぶ前に `dispatch` を通す
 - `dev-workflow` は、`plan` で作った計画と effort があるときだけ呼ぶ。無ければ `dispatch` → `plan` の順に進める（流れ: `~/.claude/skills/dispatch/references/implement-loop.md`）
 - ユーザーがスキル名を明示して呼んだ場合はそのまま呼ぶ
-- 調べるだけの依頼（調査・コードベースの把握・仕様の点検）は `dispatch` を通さず、`research` / Explore / `spec-review` を直接呼ぶ
+- 調べるだけの依頼（調査・コードベースの把握・仕様の点検）は `dispatch` を通さず、Explore / `spec-review` を直接呼ぶ
 
 # llm-wiki
 
