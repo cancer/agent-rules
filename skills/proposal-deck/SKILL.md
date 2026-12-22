@@ -30,7 +30,7 @@ description: 「承認済みの提案骨子をスライドにして」「この�
 
 outline に挿絵指定がある場合だけ、次の順で進める。
 
-1. outline 順で最初の挿絵を 1 枚試作する。画像生成は `delegate-to-codex` を使って herdr のペイン内の Codex に imagegen を依頼する方法だけを使う。herdr の外では別の方法で生成せず、生成していない画像を生成済みと報告しない（state.txt request）。
+1. outline 順で最初の挿絵を 1 枚試作する。画像生成は `delegate-to-codex` を使ってマルチプレクサのペイン内の Codex に imagegen を依頼する方法だけを使う。マルチプレクサのペイン外では別の方法で生成せず、生成していない画像を生成済みと報告しない（state.txt request）。
 2. 試作を見せて、方向性の承認②をユーザーから受ける。承認②を受けるまでは残りの挿絵を作らない（state.txt request）。
 3. 承認後、残りの挿絵を同じ経路で依頼する。
 
