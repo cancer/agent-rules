@@ -348,7 +348,7 @@ E2E とミューテーションのコマンドは実行しない。統合先ブ�
 
 #### `verify-task` へ渡すもの
 
-機械的チェックの結果（コマンドと合否、失敗時の該当行）を依頼文に貼り、**再実行させない**。`verify-task` に残すのは3軸の列挙と突合（指示突合・挙動の保存・検証の保存）である。判断が要る部分に集中させる。
+機械的チェックの結果（コマンドと合否、失敗時の該当行）を依頼文に貼り、**再実行させない**。`verify-task` には `propositions.json` の各 p* が満たされているかの判定だけを任せる。
 
 `verify-task` は Jev API を呼ぶため、`delegate-to-codex` で Codex を起動するときは `-c sandbox_workspace_write.network_access=true` を追加する。作業ディレクトリは worktree 直下の `.claude/verify-task/` なので `-s read-only` は付けず、依頼文で書き込み範囲をそこに縛る。
 
