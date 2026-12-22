@@ -6,11 +6,11 @@
 
 ### open
 
-入力: `name`、`cwd`。出力: `pane_id`。
+入力: `name`、`cwd`、省略可能な `tab`（タブ名の接頭辞。既定値は `codex`）。出力: `pane_id`。
 
 まず `herdr pane list` の自分のペイン行から `workspace_id` を取得します。`--workspace` を省くと呼び出し側のワークスペース以外にタブが作られることがあるため、必ず ID を渡します。
 
-新しい委任タブが必要な場合は次を実行します。タブ名は最初が `codex`、次から `codex-2`、`codex-3` の順です。
+新しい委任タブが必要な場合は次を実行します。タブ名は最初が `tab`、次から `<tab>-2`、`<tab>-3` の順です。`tab` を省いた場合は既定値の `codex` を使います。
 
 ```sh
 herdr tab create --label <tab_name> --cwd <cwd> --workspace <workspace_id> --no-focus
@@ -43,12 +43,14 @@ herdr pane split <anchor_pane_id> --direction <right|down> --cwd <cwd> --no-focu
 
 ### start
 
-入力: `pane_id`、`name`、`argv`。出力: 起動した Codex エージェント。
+入力: `pane_id`、`name`、`argv`。出力: 起動したエージェント。
 
-`herdr agent start` が選ぶ実行ファイルは `--kind codex` で指定します。`argv` の Codex 用引数を `--` の後ろに渡します。
+`argv[0]` が `herdr agent start --help` に記載された `--kind` の対応値に含まれることを確認します。含まれなければエージェントを起動せずに停止し、対応していない kind として報告します。別の kind を推測して割り当てません。
+
+`herdr agent start` の `--kind` には `argv[0]` を渡し、`argv` の 2 つ目以降の引数を `--` の後ろに渡します。
 
 ```sh
-herdr agent start <name> --kind codex --pane <pane_id> --timeout 60000 -- <codex_args...>
+herdr agent start <name> --kind <argv[0]> --pane <pane_id> --timeout 60000 -- <argv[1...]>
 ```
 
 分割直後に `agent_pane_busy` が返った場合は、同じペインで 2 秒ほど待って数回まで再試行します。ペインを作り直したり、分割からやり直したりしません。

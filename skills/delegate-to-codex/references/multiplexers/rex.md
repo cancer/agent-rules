@@ -6,9 +6,9 @@
 
 ### open
 
-入力: `name`、`cwd`。出力: `pane_id`（Rex の block ID）。
+入力: `name`、`cwd`、省略可能な `tab`（タブ名の接頭辞。既定値は `codex`）。出力: `pane_id`（Rex の block ID）。
 
-新しい委任タブが必要な場合は次を実行します。`--json` 応答の `.block_ids[0]` が最初のペインです。タブ名は `codex`、続きは `codex-2`、`codex-3` の順にします。
+新しい委任タブが必要な場合は次を実行します。`--json` 応答の `.block_ids[0]` が最初のペインです。タブ名は最初が `tab`、次から `<tab>-2`、`<tab>-3` の順です。`tab` を省いた場合は既定値の `codex` を使います。
 
 ```sh
 rex window new <tab_name> --focus=false -c <cwd> --json
@@ -26,9 +26,9 @@ rex split -b <anchor_block_id> --split=<right|below> --focus=false --label <name
 
 ### start
 
-入力: `pane_id`、`name`、`argv`。出力: 起動した Codex。
+入力: `pane_id`、`name`、`argv`。出力: 起動したエージェント。
 
-`argv` を 1 行で送ってから Enter を送ります。`argv` はこの作業で指定された Codex 起動引数を使います。
+`argv[0]` のコマンドに対応するエージェントを起動します。`argv` を 1 行で送ってから Enter を送ります。`argv` はこの作業で指定されたエージェント起動引数を使います。
 
 ```sh
 rex send -b <pane_id> '<argv>'
