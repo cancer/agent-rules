@@ -1,7 +1,7 @@
 ---
 name: research
 description: Web検索と技術ドキュメント検索を使い分けて調べ物をする。ライブラリのAPI・エラー原因・ベストプラクティス等を「調べて」と頼まれた場面で使う。プロジェクト内文書の検索は search-proj-docs、依存更新の調査は package-research の領分
-allowed-tools: mcp__context7__resolve-library-id, mcp__context7__query-docs, Bash
+allowed-tools: mcp__context7__resolve-library-id, mcp__context7__query-docs, WebSearch
 user-invocable: false
 ---
 
@@ -19,12 +19,8 @@ user-invocable: false
 1. `mcp__context7__resolve-library-id` でライブラリIDを特定
 2. `mcp__context7__query-docs` でドキュメントを取得
 
-### 3. Web検索（agy）
-Bash で agy を print モードで実行する。
-```bash
-agy --print-timeout 120s -p='Web検索して、出典URLを添えて答えて: <検索クエリや質問>'
-```
-プロンプトに `'` を含むときは `'\''` でエスケープする。
+### 3. Web検索
+上記でカバーされない一般的な調べ物には、WebSearch ツールを使う。
 
 ## 注意事項
 - 複数の情報源を組み合わせて調査する場合は並列実行を活用
