@@ -17,7 +17,7 @@ $ARGUMENTS
 - **依頼内容**: Codex に何をさせるか（必須）
 - **`--effort <推論量>`**: 呼び出し側が推論量を指定する場合。未指定なら `references/model-routing.md` に従って自分で選ぶ
 - **`--model <ID>`**: モデルの上書き。**ユーザーが明示的に指定したときだけ渡る。** 呼び出し側が自分の判断でこれを付けない（付けられるようにすると、根拠の薄いまま上位モデルが選ばれる）
-- **`--read-only`**: 調査・レビューだけで書き込みが不要な場合
+- **`--read-only`**: 調査・レビューだけで書き込みが不要な場合。依頼文で書き込みを禁じる（手順 4）
 - **`--cwd <パス>`**: 作業ディレクトリ。未指定なら現在のディレクトリ
 - **`--name <役割>-<タスク>`**: open に渡すペイン名。未指定なら依頼内容から付ける
 
@@ -69,7 +69,7 @@ Codex の報告は自己申告であり、ペインに見えているのは Code
 codex --model gpt-6-luna -c model_reasoning_effort=<推論量> -c service_tier=priority --approve-for-me --no-alt-screen
 ```
 
-- `--read-only` が指定された調査・レビューでは `-s read-only` を加える。
+- `--read-only` が指定された調査・レビューでは、依頼文に「ファイルを変更しない」と書いて縛る。`-s read-only` は付けない。`--approve-for-me` と併用できず、`error: the argument '--approve-for-me' cannot be used with '--sandbox <SANDBOX_MODE>'` で起動しない（Codex 0.162.1、2026-12-22 実測）。
 - ループバックの listen が要る検証では `-c sandbox_workspace_write.network_access=true` を加える。
 - ファイル変更に追加フラグは要らない。`workspace-write` が既定である。
 - **`--no-alt-screen` を必ず付ける。** TUI の出力がスクロールバックに残り、報告を回収できる。
@@ -91,7 +91,7 @@ codex --model gpt-6-luna -c model_reasoning_effort=<推論量> -c service_tier=p
 
 ネイティブの待機機能があれば `submit_wait(pane_id, name, line, timeout_ms)` で送って待つ。戻り値が `idle` なら報告の回収へ、`blocked` なら「承認を求められたとき」へ進む。`timeout` なら `read(pane_id, visible)` で状態を確認し、状況を呼び出し側へ返す。
 
-`submit_wait` が無い場合は、`send(pane_id, line)` と `key(pane_id, enter)` で発注する。控えた秒数を `--since` に、依頼ファイルの絶対パスを `--order` に指定して `scripts/wait_turn.py` を `run_in_background: true` で実行する。待っている間に同じ作業ツリーを触らない。**書き込みを伴う委任を同じ作業ツリーで並列に走らせない。** ペインを分けても作業ツリーは共有される。`-s read-only` の調査委任どうしは同じツリーで並走してよい。
+`submit_wait` が無い場合は、`send(pane_id, line)` と `key(pane_id, enter)` で発注する。控えた秒数を `--since` に、依頼ファイルの絶対パスを `--order` に指定して `scripts/wait_turn.py` を `run_in_background: true` で実行する。待っている間に同じ作業ツリーを触らない。**書き込みを伴う委任を同じ作業ツリーで並列に走らせない。** ペインを分けても作業ツリーは共有される。`--read-only` の調査委任どうしは同じツリーで並走してよい。
 
 読み取りだけの小さな依頼でも 12〜40 秒、実装を伴う依頼は 20 分を超えることがある。Bash ツールの上限は 10 分なので、wait_turn.py は `run_in_background: true` で実行し、完了通知を受けてから読む。
 
@@ -143,7 +143,7 @@ wait_turn.py の `last_agent_message` を報告として使う。値が無いと
 回収した報告に加えて、次を必ず添える。検収と差し戻しは呼び出し側が行うので、その材料が要る。
 
 - ペイン名 / pane_id / セッション UUID / 使ったマルチプレクサ名（`herdr` / `rex` / `generic:<名前>`）。ペインを閉じたか、呼び出し側が一時的に残したかも伝える
-- 使ったモデルと推論量、`-s read-only` などのフラグ
+- 使ったモデルと推論量、`--read-only` の有無などの指定
 - Codex の報告（要約せずに渡すか、要約するなら要約であると明示する）
 - **却下した操作**: サンドボックス外へ出ようとして却下したものがあれば、何を実行しようとしたかをそのまま伝える。呼び出し側が代行するかどうかを判断する材料になる
 - 未確認事項: 報告の内容を差分で照合していないこと

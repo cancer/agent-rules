@@ -14,7 +14,7 @@
 rex window new <tab_name> --focus=false -c <cwd> --json
 ```
 
-そのブロックに `name` を付け、ブロック ID と名前を記録します。`rex capture -b <pane_id> --trim` でシェルのプロンプトを確認してから返します。プロンプトを確認できなければ新しいブロックを閉じ、ウィンドウが空なら空のウィンドウも残さず停止します。
+`rex block rename <block_id> <name>` でそのブロックに `name` を付け、ブロック ID と名前を記録します。`rex capture -b <pane_id> --trim` でシェルのプロンプトを確認してから返します。プロンプトを確認できなければ新しいブロックを閉じ、ウィンドウが空なら空のウィンドウも残さず停止します。
 
 同じ委任で作ったタブに追加する場合は、`rex window ls` の `BLOCKS` 列と `rex block call -b <block_id> size` でペイン数と幅を確かめます。4 ペイン未満で、分割後の幅が 80 桁以上になる場合だけ分割します。2 ペイン目は幅が 160 桁以上なら右、足りなければ下に置きます。3、4 ペイン目は各列の下に置きます。横幅が 160 桁未満で 1 列に積んだ場合は、3、4 ペイン目を最下段から下へ分割します。
 
@@ -83,7 +83,7 @@ rex block call -b <pane_id> program_status
 入力: この委任で `open` した `pane_id`。出力: なし。
 
 ```sh
-rex block close -b <pane_id>
+rex block close <pane_id>
 ```
 
 自分の記録にある block ID だけを閉じます。最後のブロックを閉じるとタブも閉じます。`rex window ls` の `BLOCKS` 列で、閉じたブロックが消え、空のタブが残っていないことを確認します。

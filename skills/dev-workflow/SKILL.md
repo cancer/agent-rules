@@ -234,7 +234,7 @@ effort は呼び出し側（主スレッド）が会話から判断して渡す�
    - `create-branch <依頼内容>` の入力は、`--state` があれば State の絶対パス、なければ計画のパスとする。
    - C1 の `失敗:` 報告が返ったらループを抜ける。成功時は C1 の `ブランチ:` を作業ブランチ（worktree の分岐元・統合先）にする。
    - 現在のブランチを作業ブランチの起点にしない。
-2. **プロジェクト規約を読み取る**（Codex へ委任してよい。`-s read-only` で発注する）:
+2. **プロジェクト規約を読み取る**（Codex へ委任してよい。`delegate-to-codex` の `--read-only` で発注する）:
    - ブランチ戦略
    - CLAUDE.md の設計原則・制約・禁止事項・命名規則
 
@@ -379,7 +379,7 @@ mutator の終了コードは `0` が成功、`2` が生き残りあり、`4` �
 
 機械的チェックの結果（コマンドと合否、失敗時の該当行）を依頼文に貼り、**再実行させない**。`verify-task` に残すのは3軸の列挙と突合（指示突合・挙動の保存・検証の保存）である。判断が要る部分に集中させる。
 
-`verify-task` は Jev API を呼ぶため、`delegate-to-codex` で Codex を起動するときは `-c sandbox_workspace_write.network_access=true` を追加する。作業ディレクトリは worktree 直下の `.claude/verify-task/` なので `-s read-only` は付けず、依頼文で書き込み範囲をそこに縛る。
+`verify-task` は Jev API を呼ぶため、`delegate-to-codex` で Codex を起動するときは `-c sandbox_workspace_write.network_access=true` を追加する。作業ディレクトリは worktree 直下の `.claude/verify-task/` なので `--read-only` は付けず、依頼文で書き込み範囲をそこに縛る。
 
 **命題は Phase 1 で計画の完了条件から書いてある。** 依頼文には「`.claude/verify-task/propositions.json` の命題をそのまま使い、命題を導かない・書き換えない」と書く。差し戻し後の再実行でも作り直させない。周ごとに命題が変わると、前の周に無かった命題で FAIL が出て収束しない。
 
@@ -391,7 +391,7 @@ mutator の終了コードは `0` が成功、`2` が生き残りあり、`4` �
 
 **実装した Codex とは別のスレッド**を立て、`delegate-to-codex` 経由で `test-review`（`/Users/cancer/.claude/skills/test-review/skill.md`）を実行させる。
 
-- **`-s read-only` を付けない。** このスキルは機械検出スクリプト3本を走らせ、結果を対象リポジトリ直下の `.claude/test-review/*.json` へ書く。read-only で発注すると手順1で止まる。代わりに依頼文で書き込み範囲を縛る: **出力してよいのは `.claude/test-review/` 配下の JSON のみで、レビュー対象のコード・テストを変更してはならない**（スキル側の禁止事項と一致する）
+- **`--read-only` を付けない。** このスキルは機械検出スクリプト3本を走らせ、結果を対象リポジトリ直下の `.claude/test-review/*.json` へ書く。read-only で発注すると手順1で止まる。代わりに依頼文で書き込み範囲を縛る: **出力してよいのは `.claude/test-review/` 配下の JSON のみで、レビュー対象のコード・テストを変更してはならない**（スキル側の禁止事項と一致する）
 - `--cwd` をそのタスクの worktree へ向ける
 - `--base` を明示する（worktree の分岐元）。省略時の推定は worktree では作業ブランチを指さないことがある
 - ミューテーションを実行したなら、その JSON を `--mutation-json` で渡す。変異が全て殺された関数について、`test-review` は分岐・境界の推測を省き、意味的な観点（モック偏重・実装への結合・テスト意図・レベル配置）に集中する
@@ -420,7 +420,7 @@ mutator の終了コードは `0` が成功、`2` が生き残りあり、`4` �
 **実装した Codex とは別のスレッド**を立て、`delegate-to-codex` 経由で `code-review`（`/Users/cancer/.claude/skills/code-review/skill.md`）を実行させる。
 
 - 対象は**そのタスク単体の diff**（worktree の作業ブランチ vs 分岐元）。`--base` に相当する分岐元を依頼文で明示する
-- `-s read-only` で発注する。`--cwd` をそのタスクの worktree へ向ける
+- `delegate-to-codex` の `--read-only` で発注する。`--cwd` をそのタスクの worktree へ向ける
 - 依頼文にスキルの絶対パスと、タスクのゴール・制約・触ってはいけない範囲を書く（レビュアーは会話を見ていない）
 - 指摘の採否は頭脳が判断する。採らない指摘の扱いは「指摘が矛盾する場合」の「決定後の扱い」に従う
 
@@ -569,7 +569,7 @@ watchdog は一度報告したスレッドを再報告しないため、待ち�
 - [ ] 機械的チェック・ミューテーションの差し戻しも3周を上限とした
 - [ ] `test-review` の計測入力に、頭脳の実行で得たレポートを渡した（実装者が出したものではない）
 - [ ] 実装したスレッドとは別のスレッドで `verify-task`・`test-review`・統合後レビューを実行した
-- [ ] `test-review` を `-s read-only` なしで発注し、書き込み範囲を `.claude/test-review/` の JSON に縛った
+- [ ] `test-review` を `--read-only` なしで発注し、書き込み範囲を `.claude/test-review/` の JSON に縛った
 - [ ] `test-review` の未解決の質問を実装スレッドへ中継し、回答を `--answers` で再評価に渡した（修正を依頼していない）
 - [ ] `test-review` の指摘の採否を頭脳が判断し、採らなかったものの理由を報告に残した
 - [ ] 各レビューを指摘が無くなるまで反復した（修正後に**新しいスレッドで**再実行しており、1周で打ち切っていない）
