@@ -47,11 +47,13 @@ Enter は送りません。引用符を含む行は、シェルで値が変わ�
 
 ### key
 
-入力: `pane_id`、`k`（`enter` または `esc`）。出力: なし。
+入力: `pane_id`、`k`（`enter`、`esc`、`up`、`down`）。出力: なし。
 
 ```sh
-rex send-key -b <pane_id> <enter|esc>
+rex send-key -b <pane_id> <enter|esc|up|down>
 ```
+
+`up` と `down` を Rex で送れるかは未実測。送れなければ、番号の無い選択肢は処理できないものとして止まる。
 
 ### read
 

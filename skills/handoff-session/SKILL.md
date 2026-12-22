@@ -104,13 +104,13 @@ mkdir -p ~/.claude/handoffs
 
 ### 3. claude を起動する
 
-agent name は `handoff-session-<UTC の YYYYMMDDTHHMMSSZ>` として記録する。`start(pane_id, name, argv)` を呼び、`argv` は `claude --permission-mode <mode>` とする。worktree を使う場合は `--worktree` を末尾に加える。
+agent name は `handoff-<UTC の yyyymmddthhmmssz>`（手順 1 の UTC を小文字にしたもの。例: `handoff-20261222t052230z`）として記録する。multiplexer.md の start の制約（小文字英数字・`-`・`_` だけで 32 文字以内）に合わせるためである。`start(pane_id, name, argv)` を呼び、`argv` は `claude --permission-mode <mode>` とする。worktree を使う場合は `--worktree` を末尾に加える。
 
 `--mode` の値は `--permission-mode` の値としてそのまま渡す。`--worktree` は git リポジトリの判定が成功した場合、またはユーザーが明示した場合だけ渡す。claude の `--permission-mode` には `auto` があり、`-w, --worktree` は git worktree を作る引数であることを `claude --help` で確認済みである。
 
 起動後、発注前に必ず画面を確認する。
 
-`read(pane_id, visible)` で画面を確認する。信頼確認や更新プロンプトが表示された場合、選択肢を読んで意図する番号を `send(pane_id, <番号>)` で送り、その後 `key(pane_id, enter)` を送る。選択肢が確定できない場合は AskUserQuestion で確認する。更新プロンプトではユーザー環境を更新しない選択肢を選ぶ。
+`read(pane_id, visible)` で画面を確認する。信頼確認や更新プロンプトが表示された場合、選択肢を読んで意図する番号を `send(pane_id, <番号>)` で送り、その後 `key(pane_id, enter)` を送る。選択肢に番号が無い場合（Claude Code の信頼確認など）は、`key(pane_id, down)` か `key(pane_id, up)` でカーソル（`❯`）を意図する選択肢へ動かし、`read(pane_id, visible)` で位置を確かめてから `key(pane_id, enter)` を送る。番号を送っても選択は動かない（2026-12-22 実測）。選択肢が確定できない場合は AskUserQuestion で確認する。更新プロンプトではユーザー環境を更新しない選択肢を選ぶ。
 
 **素の `enter` を単独で送らない。** 選択肢の入力として意図しない更新や信頼確認を実行させないためである。選択肢を処理した後、`read(pane_id, visible)` で画面を再読し、選択肢への入力待ちでないことを確認してから発注へ進む。
 

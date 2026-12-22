@@ -67,11 +67,13 @@ herdr pane send-text <pane_id> '<line>'
 
 ### key
 
-入力: `pane_id`、`k`（`enter` または `esc`）。出力: なし。
+入力: `pane_id`、`k`（`enter`、`esc`、`up`、`down`）。出力: なし。
 
 ```sh
-herdr pane send-keys <pane_id> <enter|esc>
+herdr pane send-keys <pane_id> <enter|esc|up|down>
 ```
+
+`down` で Claude Code の信頼確認のカーソルが次の選択肢へ移ることを確かめた（2026-12-22 実測）。
 
 `enter` は `send-text` の後に 2 秒待ち、`read(visible)` で行が入力欄に現れたことを確かめてから送ります。送信後にもう一度 `read(visible)` を行い、行が入力欄に残っていないことを確かめます。行が残る場合は送信済みと扱いません。
 
