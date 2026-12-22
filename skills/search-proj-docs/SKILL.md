@@ -1,6 +1,6 @@
 ---
 name: search-proj-docs
-description: プロジェクト内ドキュメントをキーワード検索し、該当箇所のファイルパス・行番号・文脈を返す。「ドキュメントのどこに書いてある?」「仕様書で○○を探して」と頼まれた場面で使う。外部/Web調査は research の領分
+description: プロジェクト内ドキュメントをキーワード検索し、該当箇所のファイルパス・行番号・文脈を返す。「ドキュメントのどこに書いてある?」「仕様書で○○を探して」と頼まれた場面で使う。
 argument-hint: "[inbox] [キーワード]"
 model: sonnet
 allowed-tools: Read, Glob, Grep
