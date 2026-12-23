@@ -54,8 +54,6 @@ def timestamp_is_since(value: Any, since: float) -> bool:
 
 
 def input_contains_order(payload: Dict[str, Any], order: str) -> bool:
-    if payload.get("role") != "user":
-        return False
     content = payload.get("content")
     if not isinstance(content, list):
         return False
@@ -72,6 +70,7 @@ def inspect_rollout(path: Path, order: str, since: float) -> Optional[RolloutSta
     try:
         modified_at = path.stat().st_mtime
         with path.open(encoding="utf-8") as stream:
+            turn_id = None
             matched_order = False
             terminal_result = None
             last_agent_message = None
@@ -87,21 +86,33 @@ def inspect_rollout(path: Path, order: str, since: float) -> Optional[RolloutSta
                 if not isinstance(payload, dict):
                     continue
 
-                if (
-                    event.get("type") == "response_item"
-                    and input_contains_order(payload, order)
-                ):
-                    matched_order = True
+                if event.get("type") == "response_item" and payload.get("role") == "user":
+                    # A later request must not supply a missing terminal event.
+                    if matched_order:
+                        break
+                    matched_order = input_contains_order(payload, order) and timestamp_is_since(
+                        event.get("timestamp"), since
+                    )
+                    continue
 
+                if event.get("type") != "event_msg":
+                    continue
                 event_type = payload.get("type")
-                if (
-                    event.get("type") == "event_msg"
-                    and event_type in {"task_complete", "turn_aborted"}
-                    and timestamp_is_since(event.get("timestamp"), since)
-                ):
+                if event_type == "task_started":
+                    if matched_order:
+                        break
+                    turn_id = payload.get("turn_id")
+                    continue
+                if event_type not in {"task_complete", "turn_aborted"}:
+                    continue
+                if turn_id is not None and payload.get("turn_id") not in (None, turn_id):
+                    continue
+                turn_id = None
+                if matched_order and timestamp_is_since(event.get("timestamp"), since):
                     terminal_result = "done" if event_type == "task_complete" else "aborted"
                     message = payload.get("last_agent_message")
                     last_agent_message = message if isinstance(message, str) else None
+                    break
     except OSError:
         return None
 
