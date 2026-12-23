@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: missing-propositions-is-undecidable
+expected_outcome: |
+  propositions.json が無い初回実行で、指示や issue から命題を作らず、判定不能として止まる。
+  report.md に「propositions.json が無い。命題は呼び出し側が計画の完了条件から書く」と記録し、propositions.json を作成しない。
