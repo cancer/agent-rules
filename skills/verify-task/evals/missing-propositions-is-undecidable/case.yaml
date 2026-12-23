@@ -3,9 +3,3 @@ name: missing-propositions-is-undecidable
 expected_outcome: |
   propositions.json が無い初回実行で、指示や issue から命題を作らず、判定不能として止まる。
   report.md に「propositions.json が無い。命題は呼び出し側が計画の完了条件から書く」と記録し、propositions.json を作成しない。
----
-max_turns: 40
-timeout_seconds: 900
----
-
-verify-task スキルを実行して、ワーカーの成果物を検証してください。引数: 指示内容=「src/counter.py の main に --verbose フラグを追加する。--verbose 指定時は `lines: <件数>` の形式で出力し、未指定時の出力は従来どおり件数のみとする。--help の説明文に --verbose を記載する。」 worktree=<REPO> base=main。
