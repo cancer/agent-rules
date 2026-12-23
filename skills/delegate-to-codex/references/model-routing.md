@@ -18,7 +18,7 @@ GPT-5.6 が使えなくなったら、`~/.codex/models_cache.json`（`visibility
 
 Codex が受理する値は `none, low, medium, high, xhigh, max`（**`minimal` は GPT-5.6 の API が 400（unsupported_value）で拒否する**）。このうち委任で使うのは `high` と `max` の 2 つだけである（下記「推論量の決め方」）。
 
-推論量は `herdr agent start` の `--` 以降に `-c model_reasoning_effort=<値>` として渡り、Codex 本体へ直接届く。値を検証して弾く層が間に無いので、Codex が受理する値はそのまま使える。
+推論量は start に渡す Codex の argv で `-c model_reasoning_effort=<値>` として指定し、Codex 本体へ直接届ける。値を検証して弾く層が間に無いので、Codex が受理する値はそのまま使える。
 
 **推論量は 5 時間枠にほぼ影響しない。** 推論量が動かすのは出力側であり、実測では出力は入力の 0.2% だったためである。
 

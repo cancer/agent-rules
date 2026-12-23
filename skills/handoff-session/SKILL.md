@@ -1,34 +1,25 @@
 ---
 name: handoff-session
-description: 現行の Claude Code セッションで「コンテキストがいっぱいになった」「引き継ぎたい」「別セッションで続けて」と依頼されたときに、作業を新しい Claude Code セッションへ引き継ぐために使う。引き継ぎ文書の作成、新しい herdr ペインでの claude 起動、作業種別に応じた workflow への継続依頼までを扱う。残作業の実行・検収・PR 作成は引き継ぎ文書で指定した workflow、別モデルへの委任は delegate-to-codex の領分である
-argument-hint: "[引き継ぐ作業の説明] [--multiplexer <名前>] [--mode <権限モード>] [--worktree|--no-worktree] [--cwd <パス>]"
+description: 現行の Claude Code セッションで「コンテキストがいっぱいになった」「引き継ぎたい」「別セッションで続けて」と依頼されたときに、作業を新しい Claude Code セッションへ引き継ぐために使う。引き継ぎ文書の作成、新しいマルチプレクサのペイン（タブ）での claude 起動、作業種別に応じた workflow への継続依頼までを扱う。残作業の実行・検収・PR 作成は引き継ぎ文書で指定した workflow、別モデルへの委任は delegate-to-codex の領分である
+argument-hint: "[引き継ぐ作業の説明] [--mode <権限モード>] [--worktree|--no-worktree] [--cwd <パス>]"
 allowed-tools: Bash, Write, Read, AskUserQuestion
 user-invocable: true
 ---
 
-現行の Claude Code セッションの作業を、新しい Claude Code セッションへ一度だけ渡す。引き継ぎ文書を正確な前提として残し、herdr の新しいペインで claude を起動し、文書を読んだセッションへ引き継ぎ文書で指定した workflow の継続を依頼する。
+現行の Claude Code セッションの作業を、新しい Claude Code セッションへ一度だけ渡す。引き継ぎ文書を正確な前提として残し、新しいマルチプレクサのペイン（タブ）で claude を起動し、文書を読んだセッションへ引き継ぎ文書で指定した workflow の継続を依頼する。
 
 ## 引数
 
 $ARGUMENTS
 
 - **引き継ぐ作業の説明**: 省略を許す。省略時は、現行セッションで確認できる直近の作業を対象にする。
-- **`--multiplexer <名前>`**: 既定は `herdr`。`herdr` 以外の値が渡されたら、その経路は未実装なので実行せず、ユーザーへ伝えて終了する。
 - **`--mode <権限モード>`**: 既定は `auto`。値を解釈・変更せず、`claude --permission-mode` の値として渡す。
 - **`--worktree` / `--no-worktree`**: 既定は git リポジトリなら worktree を使う。判定は作業説明や依頼文の表現ではなく、`git -C <cwd> rev-parse --git-dir` の成否で行う。`--no-worktree` が渡されたら `--worktree` を付けない。
 - **`--cwd <パス>`**: 既定は現在の作業ディレクトリ。ペインの作業ディレクトリ、git 判定、状態の記録に同じ値を使う。
 
 ## 前提の確認
 
-このスキルの受け渡し経路は herdr のペインに限る。delegate-to-codex と同じ理由で、別経路へ退避しない。
-
-```bash
-test "${HERDR_ENV:-}" = 1
-```
-
-この判定が偽なら、引き継ぎ文書もペインも作らず、「`HERDR_ENV` が `1` ではないため、herdr のペイン内で実行してほしい」とユーザーへ伝えて終了する。
-
-`--multiplexer` の値が `herdr` でない場合も、同様に実行せず、未実装の経路であることをユーザーへ伝えて終了する。
+マルチプレクサの判別と操作は `/Users/cancer/.claude/skills/delegate-to-codex/references/multiplexer.md` に従う。マルチプレクサのペイン外（判別でも汎用手順でも特定できない場合）は、引き継ぎ文書もペインも作らずに止まり、ユーザーへ伝える。別経路へ退避しない。
 
 ## 手順
 
@@ -109,72 +100,43 @@ mkdir -p ~/.claude/handoffs
 
 ### 2. ペインを用意する
 
-`cwd` が省略された場合は、次のコマンドをそのまま実行する。
-
-```bash
-herdr pane split --current --direction right --cwd "$PWD" --no-focus
-```
-
-`--cwd` が指定された場合は、`"$PWD"` の位置へ指定された `cwd` を渡す。分割コマンドの出力から新しい `pane_id` を記録する。
-
-分割直後のペインがまだシェルプロンプトに達していない場合がある。その状態で `agent start` が `agent_pane_busy` または `is not an available shell` で失敗したら、pane split をやり直さず、同じ `pane_id` に対して 2 秒ほど空けて数回まで `agent start` を再試行する。
+手順 1 で決めた slug からペイン名 `handoff-<slug>` を作り、`open(name, cwd, tab=handoff)` でペインを用意する。新しいタブの名前は `handoff`、2 つ目以降は `handoff-2` などになる。戻り値の `pane_id` を記録する。
 
 ### 3. claude を起動する
 
-agent name は `handoff-session-<UTC の YYYYMMDDTHHMMSSZ>` として記録する。worktree を使う場合は次を実行する。
+agent name は `handoff-<UTC の yyyymmddthhmmssz>`（手順 1 の UTC を小文字にしたもの。例: `handoff-20261222t052230z`）として記録する。multiplexer.md の start の制約（小文字英数字・`-`・`_` だけで 32 文字以内）に合わせるためである。`start(pane_id, name, argv)` を呼び、`argv` は `claude --permission-mode <mode>` とする。worktree を使う場合は `--worktree` を末尾に加える。
 
-```bash
-herdr agent start <名前> --kind claude --pane <pane_id> --timeout 60000 \
-  -- --permission-mode <mode> --worktree
-```
-
-worktree を使わない場合は `--worktree` を省く。
-
-`--` より後ろは claude のネイティブ引数である。`--mode` の値は `--permission-mode` の直後へそのまま渡す。`--worktree` は git リポジトリの判定が成功した場合、またはユーザーが明示した場合だけ渡す。claude の `--permission-mode` には `auto` があり、`-w, --worktree` は git worktree を作る引数であることを `claude --help` で確認済みである。
+`--mode` の値は `--permission-mode` の値としてそのまま渡す。`--worktree` は git リポジトリの判定が成功した場合、またはユーザーが明示した場合だけ渡す。claude の `--permission-mode` には `auto` があり、`-w, --worktree` は git worktree を作る引数であることを `claude --help` で確認済みである。
 
 起動後、発注前に必ず画面を確認する。
 
-```bash
-herdr agent read <名前> --source visible
-```
+`read(pane_id, visible)` で画面を確認する。信頼確認や更新プロンプトが表示された場合、選択肢を読んで意図する番号を `send(pane_id, <番号>)` で送り、その後 `key(pane_id, enter)` を送る。選択肢に番号が無い場合（Claude Code の信頼確認など）は、`key(pane_id, down)` か `key(pane_id, up)` でカーソル（`❯`）を意図する選択肢へ動かし、`read(pane_id, visible)` で位置を確かめてから `key(pane_id, enter)` を送る。番号を送っても選択は動かない（2026-12-22 実測）。選択肢が確定できない場合は AskUserQuestion で確認する。更新プロンプトではユーザー環境を更新しない選択肢を選ぶ。
 
-信頼確認や更新プロンプトが表示された場合、選択肢を読んでから意図する番号を `herdr pane send-text` で送り、その後に `herdr pane send-keys <pane_id> enter` を送る。選択肢が会話から確定できない場合は AskUserQuestion で確認する。更新プロンプトではユーザー環境を更新しない選択肢を選ぶ。
-
-**素の `enter` を単独で送らない。** 選択肢の入力として意図しない更新や信頼確認を実行させないためである。選択肢を処理した後、画面を再読し、選択肢への入力待ちでないことを確認してから発注へ進む。
+**素の `enter` を単独で送らない。** 選択肢の入力として意図しない更新や信頼確認を実行させないためである。選択肢を処理した後、`read(pane_id, visible)` で画面を再読し、選択肢への入力待ちでないことを確認してから発注へ進む。
 
 ### 4. 引き継ぎ作業を渡す
 
-送信用の本文を、文書の絶対パスを埋め込んだ別の Markdown ファイルへ Write ツールで書く。本文は次の 3 点を含める。
+本文は 1 行にして、次の 3 文を連結する。
 
-```text
-引き継ぎ文書 <引き継ぎ文書の絶対パス> を読んでください。
-読んだうえで、引き継ぎ文書で指定された workflow を使って残作業を継続してください。
-引き継ぎ文書に書かれていない前提を推測で補わないでください。
-```
+`引き継ぎ文書 <引き継ぎ文書の絶対パス> を読んでください。読んだうえで、引き継ぎ文書で指定された workflow を使って残作業を継続してください。引き継ぎ文書に書かれていない前提を推測で補わないでください。`
 
-送信用の本文も Bash のリダイレクト、ヒアドキュメント、直接のコマンド埋め込みで作らない。Write 後、次の形で渡す。
-
-```bash
-herdr agent prompt <名前> "$(cat <送る本文のパス>)"
-```
-
-`--wait` は付けない。引き継ぎ先は対話セッションであり、完了を待つ対象ではない。prompt が成功した時点で受け渡し済みとし、現行セッションは残作業を続けない。
+`send(pane_id, line)` で本文を送り、`key(pane_id, enter)` を送信する。`read(pane_id, visible)` で本文が入力欄に残っていないことを確認する。待たない。引き継ぎ先は対話セッションであり、完了を待つ対象ではない。送信できた時点で受け渡し済みとし、現行セッションは残作業を続けない。引き継ぎ先のペインは close しない。
 
 ### 5. 報告して終わる
 
 受け渡しが成功したら、ユーザーへ次を報告する。
 
 - 引き継ぎ文書の絶対パス
-- エージェント名
+- ペイン名
 - `pane_id`
-- ペイン起動時に渡した `--permission-mode <mode>`、`--worktree` の有無、`--cwd <cwd>`
-- worktree を使ったかどうかと、その根拠（明示指定、または `git -C <cwd> rev-parse --git-dir` の成否）
+- 使ったマルチプレクサ名（`herdr` / `rex` / `generic:<名前>`）
+- `--permission-mode <mode>`、`--worktree` の有無とその根拠、`cwd`
 
 受け渡し後に現行セッションで残作業、検収、PR 作成を行わない。同じ作業を 2 つのセッションで並走させない。
 
 ## 責務の境界
 
-このスキルが担うのは、引き継ぎ文書の作成、新しい herdr ペインでの claude 起動、引き継ぎ本文の受け渡しまでである。残作業の計画は引き継ぎ先の主スレッドと `plan`、実行・検収は `/dev-workflow` の責務であり（PR 作成は含まない）、ここでは行わない。
+このスキルが担うのは、引き継ぎ文書の作成、新しいマルチプレクサのペインでの claude 起動、引き継ぎ本文の受け渡しまでである。残作業の計画は引き継ぎ先の主スレッドと `plan`、実行・検収は `/dev-workflow` の責務であり（PR 作成は含まない）、ここでは行わない。
 
 別モデルへの委任は `delegate-to-codex` の領分である。このスキルは claude の新しい対話セッションへ引き継ぐときだけ使う。
 
@@ -182,5 +144,4 @@ herdr agent prompt <名前> "$(cat <送る本文のパス>)"
 
 - 同じ Claude Code セッションで作業を続ける依頼
 - 残作業そのものの実装・修正・検収・PR 作成
-- herdr 以外のマルチプレクサを使う依頼
-- herdr のペイン外での実行
+- マルチプレクサのペイン外での実行
