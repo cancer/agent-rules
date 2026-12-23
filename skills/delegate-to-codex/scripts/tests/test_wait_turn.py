@@ -92,6 +92,87 @@ class WaitTurnTests(unittest.TestCase):
             "last_agent_message": "Finished the requested work.",
         })
 
+    def at_offset(self, message, seconds):
+        message["timestamp"] = datetime.fromtimestamp(self.since + seconds, timezone.utc).isoformat()
+        return message
+
+    def test_previous_completion_in_submission_second_does_not_finish_order(self):
+        messages = [
+            self.at_offset(self.user_message("Previous request"), -1),
+            self.at_offset(self.event_message("task_complete", last_agent_message="OLD REPORT"), 0.2),
+            self.at_offset(self.matching_user_message(), 0.55),
+        ]
+        self.write_rollout(messages)
+
+        result = self.run_wait_turn(timeout=0)
+        self.assertEqual(result["result"], "timeout")
+        self.assertEqual(result["session_id"], SESSION_ID)
+        self.assertIsNone(result["last_agent_message"])
+
+        self.write_rollout(messages + [
+            self.at_offset(self.event_message("task_complete", last_agent_message="NEW REPORT"), 0.8),
+        ])
+        result = self.run_wait_turn(timeout=0)
+        self.assertEqual(result["result"], "done")
+        self.assertEqual(result["last_agent_message"], "NEW REPORT")
+
+    def test_order_before_since_does_not_match_later_turn(self):
+        self.write_rollout([
+            self.at_offset(self.matching_user_message(), -2),
+            self.at_offset(self.event_message("task_complete"), -1),
+            self.user_message("Another request"),
+            self.event_message("task_complete", last_agent_message="UNRELATED REPORT"),
+        ])
+
+        result = self.run_wait_turn(stall=0)
+        self.assertEqual(result["result"], "nolog")
+        self.assertIsNone(result["session_id"])
+
+    def test_later_completion_does_not_replace_abort(self):
+        self.write_rollout([
+            self.matching_user_message(),
+            self.event_message("turn_aborted"),
+            self.user_message("Another request"),
+            self.event_message("task_complete", last_agent_message="UNRELATED REPORT"),
+        ])
+
+        result = self.run_wait_turn(timeout=0)
+        self.assertEqual(result["result"], "aborted")
+        self.assertIsNone(result["last_agent_message"])
+
+    def test_unfinished_order_does_not_inherit_next_turn_result(self):
+        for boundary in (self.user_message("Another request"), self.event_message("task_started")):
+            with self.subTest(boundary=boundary):
+                self.write_rollout([
+                    self.matching_user_message(),
+                    boundary,
+                    self.event_message("task_complete"),
+                ])
+                self.assertEqual(self.run_wait_turn(timeout=0)["result"], "timeout")
+
+    def test_terminal_event_with_different_turn_id_is_ignored(self):
+        self.write_rollout([
+            self.event_message("task_started", turn_id="target"),
+            self.matching_user_message(),
+            self.event_message("turn_aborted", turn_id="other"),
+        ])
+
+        self.assertEqual(self.run_wait_turn(timeout=0)["result"], "timeout")
+
+    def test_matching_completion_survives_later_abort(self):
+        self.write_rollout([
+            self.event_message("task_started", turn_id="target"),
+            self.matching_user_message(),
+            self.event_message("task_complete", turn_id="target", last_agent_message="NEW REPORT"),
+            self.event_message("task_started", turn_id="other"),
+            self.user_message("Another request"),
+            self.event_message("turn_aborted", turn_id="other"),
+        ])
+
+        result = self.run_wait_turn(timeout=0)
+        self.assertEqual(result["result"], "done")
+        self.assertEqual(result["last_agent_message"], "NEW REPORT")
+
     def test_aborted_returns_aborted_result(self):
         self.write_rollout([
             self.matching_user_message(),
